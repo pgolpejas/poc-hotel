@@ -3,13 +3,14 @@
     "config:recommended"
   ],
   "repositories": ["pgolpejas/poc-hotel"],
-  "prHourlyLimit": 10,
-  "prConcurrentLimit": 20,
+  "prHourlyLimit": 5,
+  "prConcurrentLimit": 5,
   "branchPrefix": "renovate/",
   "packageRules": [
     {
+      "description": "Minor/patch/pin bumps: automerge once CI is green",
       "matchManagers": [
-        "docker-compose", 
+        "docker-compose",
         "dockerfile",
         "maven",
         "maven-wrapper",
@@ -23,7 +24,19 @@
         "pin",
         "digest"
       ],
-      "automerge": true
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Major upgrades need manual approval in the dependency dashboard instead of auto PRs",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "labels": [
+        "major-update"
+      ]
     }
   ]
 }
