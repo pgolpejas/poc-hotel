@@ -1,13 +1,20 @@
 name: deploy
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Timezone
         uses: szenius/set-timezone@v2.0
@@ -31,13 +38,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - name: Unit Tests
-        run: ./mvnw -B clean package
-
-      - name: Integration Tests
-        run: ./mvnw -B clean verify
+      - name: Build and run all tests (unit + integration)
+        run: ./mvnw -B verify
 
       - name: Generate JaCoCo Badge
+        id: jacoco
         uses: cicirello/jacoco-badge-generator@v2
         with:
           generate-branches-badge: true
@@ -45,34 +50,26 @@ jobs:
       - name: Log coverage percentage
         run: |
           echo "coverage = ${{ steps.jacoco.outputs.coverage }}"
-          echo "branch coverage = ${{ steps.jacoco.outputs.branches }}"   
+          echo "branch coverage = ${{ steps.jacoco.outputs.branches }}"
 
-      - name: Sonar
-        env:
-          SECRET: ${{ secrets.SONAR_TOKEN }}
-        run: ./mvnw -B sonar:sonar -Dsonar.login="$SECRET"
-        
       - name: Commit and push the badge (if it changed)
         uses: EndBug/add-and-commit@v10
         with:
           default_author: github_actions
           message: 'commit badge'
-          add: '*.svg'
+          add: '.github/badges/*.svg'
 
       - name: Upload JaCoCo coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v5
         with:
           name: jacoco-report
-          path: target/site/jacoco/
-
-      - name: Rename the artifact
-        run: cp target/poc-hotel-0.0.1.jar poc-hotel-0.0.1.jar
+          path: '**/target/site/jacoco/'
 
       - name: Save the artifact
-        uses: actions/upload-artifact@master
+        uses: actions/upload-artifact@v5
         with:
-          name: poc-hotel
-          path: poc-hotel-0.0.1.jar
+          name: bc-hotel
+          path: bc-hotel/target/bc-hotel-*.jar
 
   upload-dockerhub:
     runs-on: ubuntu-latest
@@ -82,26 +79,26 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Get the artifact
-        uses: actions/download-artifact@master
+        uses: actions/download-artifact@v5
         with:
-          name: poc-hotel
+          name: bc-hotel
 
-      - name: List files
-        run: ls
+      - name: Copy jar for Docker build
+        run: cp bc-hotel-*.jar poc-hotel-0.0.1.jar
 
-      - name: docker login
-        env:
-          DOCKER_USER: ${{secrets.DOCKER_USER}}
-          DOCKER_PASSWORD: ${{secrets.DOCKER_PASSWORD}}
-        run: |
-          docker login -u "$DOCKER_USER" -p "$DOCKER_PASSWORD"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Build the Docker image
-        env:
-          DOCKER_USER: ${{secrets.DOCKER_USER}}
-        run:  docker build -t "$DOCKER_USER"/poc-hotel --build-arg VERSION=0.0.1 .
+      - name: Docker login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Docker Push
-        env:
-          DOCKER_USER: ${{secrets.DOCKER_USER}}
-        run: docker push "$DOCKER_USER"/poc-hotel
+      - name: Build and push the Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: VERSION=0.0.1
+          tags: ${{ secrets.DOCKER_USER }}/poc-hotel:latest,${{ secrets.DOCKER_USER }}/poc-hotel:${{ github.sha }}

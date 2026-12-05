@@ -9,7 +9,7 @@ env:
 
 jobs:
   unit-tests:
-    if: 'false'
+    if: ${{ github.event.action != 'opened' }}
     name: Code / Verify
     runs-on: ubuntu-26.04
     steps:

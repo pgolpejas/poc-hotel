@@ -41,11 +41,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
 
-      - name: Unit Tests
-        run: ./mvnw -B clean package
-
-      - name: Integration Tests
-        run: ./mvnw -B clean verify
+      - name: Build and run all tests (unit + integration)
+        run: ./mvnw -B verify
 
       - name: Generate JaCoCo Badges for BC-Hotel
         id: jacocoBCHotel
@@ -72,13 +69,13 @@ jobs:
           workflow-summary-heading: JaCoCo Test Coverage Summary BC-Reservation
 
       - name: Upload JaCoCo coverage report for BC-Hotel
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v5
         with:
           name: jacoco-report-bc-hotel
           path: bc-hotel/target/site/jacoco/
-          
+
       - name: Upload JaCoCo coverage report for BC-Reservation
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v5
         with:
           name: jacoco-report-bc-reservation
           path: bc-reservation/target/site/jacoco/
@@ -86,11 +83,11 @@ jobs:
       - name: Sonar
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./mvnw sonar:sonar -Dsonar.login="$SONAR_TOKEN" -Dsonar.projectKey=poc-hotel -Dsonar.organization=psanchez78 -Dsonar.qualitygate.wait=true
-      
+        run: ./mvnw sonar:sonar -Dsonar.token="$SONAR_TOKEN" -Dsonar.projectKey=poc-hotel -Dsonar.organization=psanchez78 -Dsonar.qualitygate.wait=true
+
       - name: Commit and push the badge (if it changed)
         uses: EndBug/add-and-commit@v10
         with:
           default_author: github_actions
           message: 'commit badge'
-          add: '*.svg'
+          add: '.github/badges/*.svg'
