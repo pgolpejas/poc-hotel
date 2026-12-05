@@ -211,7 +211,7 @@ management:
       enabled: true
   endpoint:
     metrics:
-      enabled
+        enabled: true
     shutdown:
       enabled: true
     health:
