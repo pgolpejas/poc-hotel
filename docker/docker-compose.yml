@@ -63,7 +63,7 @@ services:
       - poc-hotel-local-des
 
   reservation-mongodb:
-    image: mongo:8.3.13
+    image: mongo:8.3.17
     container_name: reservation-mongodb-it
     hostname: reservation-mongodb-it
     restart: unless-stopped
@@ -187,7 +187,7 @@ services:
       - poc-hotel-local-des
 
   loki-local:
-    image: grafana/loki:3.7.9
+    image: grafana/loki:3.7.11
     container_name: loki
     ports:
       - "3100:3100"
