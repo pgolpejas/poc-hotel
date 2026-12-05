@@ -46,7 +46,9 @@ jobs:
         uses: cicirello/jacoco-badge-generator@v2
         with:
           generate-branches-badge: true
-          jacoco-csv-file: 'bc-hotel/target/site/jacoco/jacoco.csv,bc-reservation/target/site/jacoco/jacoco.csv'
+          jacoco-csv-file: |
+            bc-hotel/target/site/jacoco/jacoco.csv
+            bc-reservation/target/site/jacoco/jacoco.csv
           workflow-summary-heading: JaCoCo Test Coverage Summary
 
       - name: Log coverage percentage
