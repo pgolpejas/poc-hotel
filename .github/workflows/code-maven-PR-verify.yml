@@ -13,19 +13,19 @@ jobs:
       pull-requests: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
       - name: Setup Timezone
-        uses: szenius/set-timezone@v2.0
+        uses: szenius/set-timezone@1f9716b0f7120e344f0c62bb7b1ee98819aefd42 # v2.0
         with:
           timezoneLinux: "Europe/Madrid"
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           java-version: '25.0.5+100000002.0.LTS'
           distribution: 'temurin'
@@ -34,7 +34,7 @@ jobs:
         run: chmod +x mvnw
 
       - name: Cache local Maven repository
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -46,7 +46,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for BC-Hotel
         id: jacocoBCHotel
-        uses: cicirello/jacoco-badge-generator@v2
+        uses: cicirello/jacoco-badge-generator@3bbf7f5f44bbe1e64d7d703b09f8f16abd4164e2 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: bc-hotel/target/site/jacoco/jacoco.csv
@@ -58,7 +58,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for BC-Reservation
         id: jacocoBCReservation
-        uses: cicirello/jacoco-badge-generator@v2
+        uses: cicirello/jacoco-badge-generator@3bbf7f5f44bbe1e64d7d703b09f8f16abd4164e2 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: bc-reservation/target/site/jacoco/jacoco.csv
@@ -69,13 +69,13 @@ jobs:
           workflow-summary-heading: JaCoCo Test Coverage Summary BC-Reservation
 
       - name: Upload JaCoCo coverage report for BC-Hotel
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: jacoco-report-bc-hotel
           path: bc-hotel/target/site/jacoco/
 
       - name: Upload JaCoCo coverage report for BC-Reservation
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: jacoco-report-bc-reservation
           path: bc-reservation/target/site/jacoco/
@@ -86,7 +86,7 @@ jobs:
         run: ./mvnw sonar:sonar -Dsonar.token="$SONAR_TOKEN" -Dsonar.projectKey=poc-hotel -Dsonar.organization=psanchez78 -Dsonar.qualitygate.wait=true
 
       - name: Commit and push the badge (if it changed)
-        uses: EndBug/add-and-commit@v10
+        uses: EndBug/add-and-commit@290ea2c423ad77ca9c62ae0f5b224379612c0321 # v10
         with:
           default_author: github_actions
           message: 'commit badge'
