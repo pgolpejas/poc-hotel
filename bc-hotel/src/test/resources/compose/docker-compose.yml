@@ -41,7 +41,7 @@ services:
     image: confluentinc/cp-kafka:7.9.0
     hostname: kafka-broker-1-it
     ports:
-      - "19092:19092"
+      - "29192:19092"
     depends_on:
       zookeeper-it:
         condition: service_healthy
@@ -75,7 +75,7 @@ services:
       kafka-broker-1-it:
         condition: service_healthy
     ports:
-      - "8081:8081"
+      - "18081:8081"
     environment:
       SCHEMA_REGISTRY_HOST_NAME: schema-registry-it
       SCHEMA_REGISTRY_KAFKASTORE_CONNECTION_URL: 'zookeeper-it:2181'
