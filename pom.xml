@@ -94,6 +94,7 @@
 
         <!-- testcontainers 2.x (renamed artifacts; Boot 3.5 manages 1.x) -->
         <testcontainers.version>2.0.5</testcontainers.version>
+        <argLine></argLine>
 
         <!-- kafka -->
         <avro.version>1.12.2</avro.version>
@@ -399,7 +400,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
             
                 <configuration>
-                    <argLine>-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                    <argLine>${argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
                 </configuration>
             </plugin>
             <!-- Used for integration tests -->
@@ -408,7 +409,7 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
                     <skipTests>${skipIntegrationTests}</skipTests>
-                                    <argLine>-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
                 </configuration>
                 <executions>
                     <!-- Ensures that both integration-test and verify goals of the Failsafe Maven plugin are executed. -->
