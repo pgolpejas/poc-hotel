@@ -10,7 +10,7 @@
     * Cache reservations
     * Cache hotels
     * Cache rooms
-* Retool/budibase ??
+* Simple UI
   * Show reservations
 * Performance test with k6
   * Github action
