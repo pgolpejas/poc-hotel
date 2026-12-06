@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.Method;
 import java.util.UUID;
 
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.InvalidFormatException;
 import com.hotel.core.domain.ddd.DomainError;
 import com.reservation.domain.exception.ReservationConflictException;
 import com.reservation.domain.exception.ReservationNotFoundException;
@@ -152,7 +152,8 @@ class ControllerExceptionHandlerTest {
       assertThat(response.getBody().getDetail()).isEqualTo(expectedDetails);
       assertThat(response.getBody().getInstance()).isNotNull();
       assertThat(response.getBody().getInstance().getRawPath()).isEqualTo(PATH + SERVLET);
-      assertThat(response.getBody().getType().toString()).hasToString("about:blank");
+      // Spring Framework 7 no longer pre-fills type=about:blank on build()
+      assertThat(response.getBody().getType()).isNull();
     }
   }
 }
