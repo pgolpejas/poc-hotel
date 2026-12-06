@@ -1,14 +1,16 @@
 {
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    ":dependencyDashboard"
   ],
   "repositories": ["pgolpejas/poc-hotel"],
   "prHourlyLimit": 5,
   "prConcurrentLimit": 5,
   "branchPrefix": "renovate/",
+  "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Minor/patch/pin bumps: automerge once CI is green",
+      "description": "Minor/patch/pin bumps: automerge once CI is green, only after the release has aged 3+ days",
       "matchManagers": [
         "docker-compose",
         "dockerfile",
@@ -29,14 +31,48 @@
       "platformAutomerge": true
     },
     {
-      "description": "Major upgrades need manual approval in the dependency dashboard instead of auto PRs",
+      "description": "Major maven/docker upgrades: dashboard approval, no auto PR",
+      "matchManagers": [
+        "docker-compose",
+        "dockerfile",
+        "maven",
+        "maven-wrapper",
+        "github-actions"
+      ],
       "matchUpdateTypes": [
         "major"
       ],
       "dependencyDashboardApproval": true,
+      "automerge": false,
       "labels": [
         "major-update"
       ]
+    },
+    {
+      "description": "GitHub Actions major bumps are safe and small: automerge directly",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": false,
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Spring Boot / Spring Cloud majors always need manual dashboard approval (framework jumps like 3->4)",
+      "matchPackagePatterns": [
+        "spring-boot",
+        "^org.springframework.boot:",
+        "spring-cloud-dependencies"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "automerge": false
     }
   ]
 }
