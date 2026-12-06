@@ -1,6 +1,6 @@
 package com.hotel.core.application.exception;
 
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import tools.jackson.databind.exc.InvalidFormatException;
 import com.hotel.core.domain.ddd.DomainError;
 import com.hotel.core.domain.exception.ConflictException;
 import com.hotel.core.domain.exception.CustomValidationException;

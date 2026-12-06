@@ -8,7 +8,6 @@ spring:
   ######## Jackson Configuration  #########
   jackson:
     serialization:
-      write_dates_as_timestamps: false
       fail-on-empty-beans: false
     time-zone: Europe/Madrid
 
@@ -63,10 +62,11 @@ spring:
       timeout: 60000
 
   ######## Mongo Configuration  #########
-    mongodb:
-      uri: mongodb://admin:password@localhost:31010/admin?authMechanism=SCRAM-SHA-256
-      auto-index-creation: true
-      uuid-representation: standard
+  mongodb:
+    uri: mongodb://admin:password@localhost:31010/admin?authMechanism=SCRAM-SHA-256
+    auto-index-creation: true
+    representation:
+      uuid: standard
 
   ######## Cloud stream Configuration  #########
   cloud:
