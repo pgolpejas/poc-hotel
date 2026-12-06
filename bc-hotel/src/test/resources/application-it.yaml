@@ -213,7 +213,7 @@ management:
     metrics:
         enabled: true
     shutdown:
-      enabled: true
+      access: unrestricted
     health:
       probes:
         enabled: true
@@ -224,9 +224,6 @@ management:
     tags:
       application: ${spring.application.name}
 
-endpoints:
-  shutdown:
-    enabled: true
 
 
 ######## OpenApi Configuration  #########
