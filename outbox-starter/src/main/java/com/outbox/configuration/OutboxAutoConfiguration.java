@@ -1,6 +1,6 @@
 package com.outbox.configuration;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.outbox.aop.OutboxAspect;
 import com.outbox.data.OutboxRepository;
 import com.outbox.data.mapper.OutboxEntityMapper;

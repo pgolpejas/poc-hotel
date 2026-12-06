@@ -1,8 +1,7 @@
 package com.outbox.stream.postprocessors;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.outbox.configuration.OutboxConfiguration;
 import com.outbox.configuration.OutboxRepositoryFactory;
 import com.outbox.data.BaseEventEntity;
@@ -61,7 +60,7 @@ public class OutboxEntityPostProcessorImpl implements OutboxEntityPostProcessor 
 
 	@SuppressWarnings({"unchecked"})
 	private Map<String, Boolean> processForEach(final boolean checkOlderEvents, List<BaseEventEntity> sourceEntities)
-			throws JsonProcessingException {
+			 {
 		final Map<String, Boolean> results = new HashMap<>();
 
 		boolean continueProcessing = true;
@@ -101,7 +100,7 @@ public class OutboxEntityPostProcessorImpl implements OutboxEntityPostProcessor 
 
 	}
 
-	private boolean continueProcessingSend(BaseEventEntity entity) throws JsonProcessingException {
+	private boolean continueProcessingSend(BaseEventEntity entity) {
 
 		final StopWatch watch = new StopWatch();
 

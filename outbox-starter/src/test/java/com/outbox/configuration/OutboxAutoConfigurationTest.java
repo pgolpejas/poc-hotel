@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Set;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.outbox.stream.OutboxPublisherTask;
 import com.outbox.stream.postprocessors.OutboxEntityPostProcessor;
 import com.outbox.stream.postprocessors.OutboxEntityPostProcessorImpl;

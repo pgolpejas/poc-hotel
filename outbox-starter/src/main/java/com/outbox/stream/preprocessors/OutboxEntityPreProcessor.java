@@ -1,6 +1,6 @@
 package com.outbox.stream.preprocessors;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.outbox.configuration.OutboxConfiguration;
 import com.outbox.configuration.OutboxRepositoryFactory;
 import com.outbox.data.*;
