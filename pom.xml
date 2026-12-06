@@ -96,10 +96,13 @@
         <testcontainers.version>2.0.5</testcontainers.version>
 
         <!-- kafka -->
-        <avro.version>1.12.1</avro.version>
+        <avro.version>1.12.2</avro.version>
         <spring-cloud.version>2025.1.5</spring-cloud.version>
-        <confluent.version>8.1.0</confluent.version>
-        <kafka-avro-serializer.version>8.1.0</kafka-avro-serializer.version>
+        <confluent.version>8.4.1</confluent.version>
+        <kafka-avro-serializer.version>8.4.1</kafka-avro-serializer.version>
+
+        <!-- swagger -->
+        <swagger.annotations.version>3.0.0</swagger.annotations.version>
 
         <!-- observability-->
         <otel.version>2.33.1</otel.version>
@@ -394,6 +397,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+            
+                <configuration>
+                    <argLine>-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                </configuration>
             </plugin>
             <!-- Used for integration tests -->
             <plugin>
@@ -401,6 +408,7 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
                     <skipTests>${skipIntegrationTests}</skipTests>
+                                    <argLine>-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
                 </configuration>
                 <executions>
                     <!-- Ensures that both integration-test and verify goals of the Failsafe Maven plugin are executed. -->
