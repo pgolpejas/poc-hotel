@@ -56,6 +56,9 @@ class HotelDataConsumerKafkaIT extends BaseITTest {
   @Test
   @DisplayName("when a HotelSnapshot is published to Kafka then the redis projection is updated")
   void when_hotel_snapshot_published_then_redis_updated() {
+    // idempotency: remove any hotel entity left by other suites sharing this UUID
+    this.hotelRedisRepository.deleteById(HOTEL_ID);
+
     final HotelSnapshot snapshot = hotelSnapshot();
 
     final Map<String, Object> headers = new HashMap<>();
