@@ -9,73 +9,81 @@ import com.masters.domain.query.MunicipalityFilter;
 import com.masters.domain.query.PageCriteria;
 import com.masters.domain.query.PageResult;
 import com.masters.domain.query.SortDirection;
-import jakarta.validation.Valid;
+import com.masters.openapi.api.MunicipalityApi;
+import com.masters.openapi.model.CreateMunicipalityRequest;
+import com.masters.openapi.model.MunicipalityPageResponse;
+import com.masters.openapi.model.MunicipalityResponse;
+import com.masters.openapi.model.ResourceIdResponse;
+import com.masters.openapi.model.UpdateMunicipalityRequest;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/municipalities")
 @RequiredArgsConstructor
-public class MunicipalityController {
+public class MunicipalityController implements MunicipalityApi {
 
   private final MunicipalityCommandHandler commandHandler;
   private final MunicipalityQueryHandler queryHandler;
 
-  @GetMapping("/{id}")
-  public ResponseEntity<MunicipalityResponse> getById(@PathVariable final UUID id) {
+  @Override
+  public ResponseEntity<MunicipalityResponse> getMunicipality(final UUID id) {
     return ResponseEntity.ok(this.toResponse(this.queryHandler.getById(id)));
   }
 
-  @GetMapping
-  public ResponseEntity<PageResponse<MunicipalityResponse>> findPage(
-      @RequestParam(defaultValue = "0") final int page,
-      @RequestParam(defaultValue = "20") final int size,
-      @RequestParam(defaultValue = "id") final String sortBy,
-      @RequestParam(defaultValue = "ASC") final SortDirection direction,
-      @RequestParam(required = false) final UUID administrativeDivisionId,
-      @RequestParam(required = false) final String code,
-      @RequestParam(required = false) final String name,
-      @RequestParam(required = false) final Boolean active) {
-    final PageCriteria criteria = new PageCriteria(page, size, sortBy, direction);
+  @Override
+  public ResponseEntity<MunicipalityPageResponse> findMunicipalities(
+      final Integer page, final Integer size, final String sortBy,
+      @Nullable final com.masters.openapi.model.SortDirection direction,
+      @Nullable final UUID administrativeDivisionId, @Nullable final String code,
+      @Nullable final String name, @Nullable final Boolean active) {
+    final PageCriteria criteria = new PageCriteria(page, size, sortBy,
+        direction == null ? SortDirection.ASC : SortDirection.valueOf(direction.getValue()));
     final PageResult<Municipality> result = this.queryHandler.findPage(
         new MunicipalityFilter(administrativeDivisionId, code, name, active), criteria);
-    return ResponseEntity.ok(new PageResponse<>(result.data().stream().map(this::toResponse).toList(),
-        new PageMetadata(result.page(), result.size(), result.totalElements(), result.totalPages())));
+    final List<MunicipalityResponse> data = result.data().stream().map(this::toResponse).toList();
+    return ResponseEntity.ok(new MunicipalityPageResponse().data(data)
+        .pagination(new com.masters.openapi.model.PageMetadata()
+            .page(result.page())
+            .size(result.size())
+            .totalElements(result.totalElements())
+            .totalPages(result.totalPages())));
   }
 
-  @PostMapping
-  public ResponseEntity<ResourceIdResponse> create(
-      @Valid @RequestBody final CreateMunicipalityCommand command) {
+  @Override
+  public ResponseEntity<ResourceIdResponse> createMunicipality(final CreateMunicipalityRequest request) {
+    final CreateMunicipalityCommand command = new CreateMunicipalityCommand(
+        request.getAdministrativeDivisionId(), request.getCode(), request.getName(), request.getActive());
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(new ResourceIdResponse(this.commandHandler.create(command).toString()));
+        .body(new ResourceIdResponse().id(this.commandHandler.create(command).toString()));
   }
 
-  @PutMapping("/{id}")
-  public ResponseEntity<ResourceIdResponse> update(@PathVariable final UUID id,
-      @Valid @RequestBody final UpdateMunicipalityCommand command) {
-    return ResponseEntity.ok(new ResourceIdResponse(this.commandHandler.update(id, command).toString()));
+  @Override
+  public ResponseEntity<ResourceIdResponse> updateMunicipality(
+      final UUID id, final UpdateMunicipalityRequest request) {
+    final UpdateMunicipalityCommand command = new UpdateMunicipalityCommand(
+        request.getCode(), request.getName(), request.getActive());
+    return ResponseEntity.ok(
+        new ResourceIdResponse().id(this.commandHandler.update(id, command).toString()));
   }
 
-  @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(@PathVariable final UUID id) {
+  @Override
+  public ResponseEntity<Void> deleteMunicipality(final UUID id) {
     this.commandHandler.delete(id);
     return ResponseEntity.noContent().build();
   }
 
   private MunicipalityResponse toResponse(final Municipality municipality) {
-    return new MunicipalityResponse(municipality.id().value(),
-        municipality.administrativeDivisionId().value(), municipality.code(), municipality.name(),
-        municipality.active(), municipality.version());
+    return new MunicipalityResponse()
+        .id(municipality.id().value())
+        .administrativeDivisionId(municipality.administrativeDivisionId().value())
+        .code(municipality.code())
+        .name(municipality.name())
+        .active(municipality.active())
+        .version(municipality.version());
   }
 }

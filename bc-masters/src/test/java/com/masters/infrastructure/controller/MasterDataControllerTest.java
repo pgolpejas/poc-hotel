@@ -29,7 +29,17 @@ import com.masters.domain.query.CountryFilter;
 import com.masters.domain.query.MunicipalityFilter;
 import com.masters.domain.query.PageCriteria;
 import com.masters.domain.query.PageResult;
-import com.masters.domain.query.SortDirection;
+import com.masters.openapi.model.AdministrativeDivisionResponse;
+import com.masters.openapi.model.CountryResponse;
+import com.masters.openapi.model.CreateAdministrativeDivisionRequest;
+import com.masters.openapi.model.CreateCountryRequest;
+import com.masters.openapi.model.CreateMunicipalityRequest;
+import com.masters.openapi.model.MunicipalityResponse;
+import com.masters.openapi.model.ResourceIdResponse;
+import com.masters.openapi.model.SortDirection;
+import com.masters.openapi.model.UpdateAdministrativeDivisionRequest;
+import com.masters.openapi.model.UpdateCountryRequest;
+import com.masters.openapi.model.UpdateMunicipalityRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -41,7 +51,7 @@ class MasterDataControllerTest {
   private static final Instant NOW = Instant.parse("2026-12-07T10:15:30Z");
 
   @Test
-  void countryControllerMapsQueriesAndCommands() {
+  void countryControllerMapsGeneratedApiModelsToCommandsAndResponses() {
     final CountryCommandHandler commands = mock(CountryCommandHandler.class);
     final CountryQueryHandler queries = mock(CountryQueryHandler.class);
     final CountryController controller = new CountryController(commands, queries);
@@ -52,22 +62,27 @@ class MasterDataControllerTest {
     when(commands.create(any(CreateCountryCommand.class))).thenReturn("ES");
     when(commands.update(any(String.class), any(UpdateCountryCommand.class))).thenReturn("ES");
 
-    assertThat(controller.getById("ES").getBody())
+    assertThat(controller.getCountry("ES").getBody())
         .isEqualTo(new CountryResponse("ES", "ESP", "Spain", true, 0));
-    final PageResponse<CountryResponse> page =
-        controller.findPage(0, 10, "isoAlpha2", SortDirection.ASC, null, null, null, true).getBody();
-    assertThat(page.data()).containsExactly(new CountryResponse("ES", "ESP", "Spain", true, 0));
-    assertThat(page.pagination()).isEqualTo(new PageMetadata(0, 10, 1, 1));
-    assertThat(controller.create(new CreateCountryCommand("ES", "ESP", "Spain", true)).getStatusCode())
-        .isEqualTo(HttpStatus.CREATED);
-    assertThat(controller.update("ES", new UpdateCountryCommand("ESP", "Spain", true)).getBody())
+    final var page = controller.findCountries(0, 10, "isoAlpha2", SortDirection.ASC,
+        null, null, null, true).getBody();
+    assertThat(page.getData()).containsExactly(new CountryResponse("ES", "ESP", "Spain", true, 0));
+    assertThat(page.getPagination().getPage()).isZero();
+    assertThat(page.getPagination().getSize()).isEqualTo(10);
+    assertThat(page.getPagination().getTotalElements()).isEqualTo(1);
+    assertThat(page.getPagination().getTotalPages()).isEqualTo(1);
+    assertThat(controller.createCountry(new CreateCountryRequest("ES", "ESP", "Spain", true))
+        .getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    assertThat(controller.updateCountry("ES", new UpdateCountryRequest("ESP", "Spain", true)).getBody())
         .isEqualTo(new ResourceIdResponse("ES"));
-    assertThat(controller.delete("ES").getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    assertThat(controller.deleteCountry("ES").getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    verify(commands).create(new CreateCountryCommand("ES", "ESP", "Spain", true));
+    verify(commands).update("ES", new UpdateCountryCommand("ESP", "Spain", true));
     verify(commands).delete("ES");
   }
 
   @Test
-  void divisionControllerMapsQueriesAndCommands() {
+  void administrativeDivisionControllerMapsGeneratedApiModelsToCommandsAndResponses() {
     final AdministrativeDivisionCommandHandler commands = mock(AdministrativeDivisionCommandHandler.class);
     final AdministrativeDivisionQueryHandler queries = mock(AdministrativeDivisionQueryHandler.class);
     final AdministrativeDivisionController controller =
@@ -82,23 +97,29 @@ class MasterDataControllerTest {
     when(commands.update(any(UUID.class), any(UpdateAdministrativeDivisionCommand.class)))
         .thenReturn(division.id().value());
 
-    assertThat(controller.getById(division.id().value()).getBody()).isEqualTo(
+    assertThat(controller.getAdministrativeDivision(division.id().value()).getBody()).isEqualTo(
         new AdministrativeDivisionResponse(division.id().value(), "ES", "MAD", "Madrid", 1, true, 0));
-    assertThat(controller.findPage(0, 10, "id", SortDirection.ASC,
-        "ES", null, null, null, true).getBody().data())
-        .extracting(AdministrativeDivisionResponse::id).containsExactly(division.id().value());
-    assertThat(controller.create(
-        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true)).getStatusCode())
+    assertThat(controller.findAdministrativeDivisions(0, 10, "id", SortDirection.ASC,
+        "ES", null, null, null, true).getBody().getData())
+        .extracting(AdministrativeDivisionResponse::getId).containsExactly(division.id().value());
+    final CreateAdministrativeDivisionRequest createRequest =
+        new CreateAdministrativeDivisionRequest("ES", "MAD", "Madrid", 1, true);
+    assertThat(controller.createAdministrativeDivision(createRequest).getStatusCode())
         .isEqualTo(HttpStatus.CREATED);
-    assertThat(controller.update(division.id().value(),
-        new UpdateAdministrativeDivisionCommand("MAD", "Madrid", 1, true)).getBody())
+    final UpdateAdministrativeDivisionRequest updateRequest =
+        new UpdateAdministrativeDivisionRequest("MAD", "Madrid", 1, true);
+    assertThat(controller.updateAdministrativeDivision(division.id().value(), updateRequest).getBody())
         .isEqualTo(new ResourceIdResponse(division.id().value().toString()));
-    assertThat(controller.delete(division.id().value()).getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+    assertThat(controller.deleteAdministrativeDivision(division.id().value()).getStatusCode())
+        .isEqualTo(HttpStatus.NO_CONTENT);
+    verify(commands).create(new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true));
+    verify(commands).update(division.id().value(),
+        new UpdateAdministrativeDivisionCommand("MAD", "Madrid", 1, true));
     verify(commands).delete(division.id().value());
   }
 
   @Test
-  void municipalityControllerMapsQueriesAndCommands() {
+  void municipalityControllerMapsGeneratedApiModelsToCommandsAndResponses() {
     final MunicipalityCommandHandler commands = mock(MunicipalityCommandHandler.class);
     final MunicipalityQueryHandler queries = mock(MunicipalityQueryHandler.class);
     final MunicipalityController controller = new MunicipalityController(commands, queries);
@@ -112,18 +133,21 @@ class MasterDataControllerTest {
     when(commands.update(any(UUID.class), any(UpdateMunicipalityCommand.class)))
         .thenReturn(municipality.id().value());
 
-    assertThat(controller.getById(municipality.id().value()).getBody()).isEqualTo(
+    assertThat(controller.getMunicipality(municipality.id().value()).getBody()).isEqualTo(
         new MunicipalityResponse(municipality.id().value(), divisionId.value(), "MAD", "Madrid", true, 0));
-    assertThat(controller.findPage(0, 10, "id", SortDirection.ASC, divisionId.value(),
-        null, null, true).getBody().data())
-        .extracting(MunicipalityResponse::id).containsExactly(municipality.id().value());
-    assertThat(controller.create(new CreateMunicipalityCommand(
-        divisionId.value(), "MAD", "Madrid", true)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
-    assertThat(controller.update(municipality.id().value(),
-        new UpdateMunicipalityCommand("MAD", "Madrid", true)).getBody())
+    assertThat(controller.findMunicipalities(0, 10, "id", SortDirection.ASC, divisionId.value(),
+        null, null, true).getBody().getData())
+        .extracting(MunicipalityResponse::getId).containsExactly(municipality.id().value());
+    final CreateMunicipalityRequest createRequest =
+        new CreateMunicipalityRequest(divisionId.value(), "MAD", "Madrid", true);
+    assertThat(controller.createMunicipality(createRequest).getStatusCode()).isEqualTo(HttpStatus.CREATED);
+    final UpdateMunicipalityRequest updateRequest = new UpdateMunicipalityRequest("MAD", "Madrid", true);
+    assertThat(controller.updateMunicipality(municipality.id().value(), updateRequest).getBody())
         .isEqualTo(new ResourceIdResponse(municipality.id().value().toString()));
-    assertThat(controller.delete(municipality.id().value()).getStatusCode())
+    assertThat(controller.deleteMunicipality(municipality.id().value()).getStatusCode())
         .isEqualTo(HttpStatus.NO_CONTENT);
+    verify(commands).create(new CreateMunicipalityCommand(divisionId.value(), "MAD", "Madrid", true));
+    verify(commands).update(municipality.id().value(), new UpdateMunicipalityCommand("MAD", "Madrid", true));
     verify(commands).delete(municipality.id().value());
   }
 }

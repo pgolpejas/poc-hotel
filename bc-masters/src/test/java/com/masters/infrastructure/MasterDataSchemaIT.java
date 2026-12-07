@@ -3,20 +3,22 @@ package com.masters.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.masters.application.command.CreateAdministrativeDivisionCommand;
-import com.masters.application.command.CreateCountryCommand;
-import com.masters.application.command.CreateMunicipalityCommand;
-import com.masters.application.command.UpdateAdministrativeDivisionCommand;
-import com.masters.application.command.UpdateCountryCommand;
-import com.masters.application.command.UpdateMunicipalityCommand;
-import com.masters.infrastructure.controller.AdministrativeDivisionResponse;
-import com.masters.infrastructure.controller.CountryResponse;
-import com.masters.infrastructure.controller.MunicipalityResponse;
-import com.masters.infrastructure.controller.PageResponse;
-import com.masters.infrastructure.controller.ResourceIdResponse;
 import com.masters.domain.model.Country;
 import com.masters.domain.model.CountryId;
 import com.masters.domain.repository.CountryStore;
+import com.masters.openapi.model.AdministrativeDivisionPageResponse;
+import com.masters.openapi.model.AdministrativeDivisionResponse;
+import com.masters.openapi.model.CountryPageResponse;
+import com.masters.openapi.model.CountryResponse;
+import com.masters.openapi.model.CreateAdministrativeDivisionRequest;
+import com.masters.openapi.model.CreateCountryRequest;
+import com.masters.openapi.model.CreateMunicipalityRequest;
+import com.masters.openapi.model.MunicipalityPageResponse;
+import com.masters.openapi.model.MunicipalityResponse;
+import com.masters.openapi.model.ResourceIdResponse;
+import com.masters.openapi.model.UpdateAdministrativeDivisionRequest;
+import com.masters.openapi.model.UpdateCountryRequest;
+import com.masters.openapi.model.UpdateMunicipalityRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -108,10 +110,21 @@ class MasterDataSchemaIT {
   }
 
   @Test
+  void openApiDocsExposeGeneratedMasterDataEndpoints() {
+    final ResponseEntity<String> response = this.restTemplate.getForEntity("/v3/api-docs", String.class);
+
+    assertThat(response.getStatusCode().value()).isEqualTo(200);
+    assertThat(response.getBody()).contains(
+        "\"/api/v1/countries\"",
+        "\"/api/v1/administrative-divisions\"",
+        "\"/api/v1/municipalities\"");
+  }
+
+  @Test
   void crudEndpointsReturnPersistedDataAndCaptureAnEventForEachWriteAction() {
     final ResponseEntity<ResourceIdResponse> createdCountry = this.exchange(
         "/api/v1/countries", HttpMethod.POST,
-        new CreateCountryCommand("ES", "ESP", "Spain", true), ResourceIdResponse.class);
+        new CreateCountryRequest("ES", "ESP", "Spain", true), ResourceIdResponse.class);
     assertThat(createdCountry.getStatusCode().value()).isEqualTo(201);
     assertThat(createdCountry.getBody()).isEqualTo(new ResourceIdResponse("ES"));
     this.assertOutboxEvent("country-out-0", "CountryCreated", "Country", "ES");
@@ -121,11 +134,11 @@ class MasterDataSchemaIT {
         this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class);
     assertThat(country.getStatusCode().value()).isEqualTo(200);
     assertThat(country.getBody()).isEqualTo(new CountryResponse("ES", "ESP", "Spain", true, 0));
-    final ResponseEntity<PageResponse<CountryResponse>> countryPage = this.restTemplate.exchange(
+    final ResponseEntity<CountryPageResponse> countryPage = this.restTemplate.exchange(
         "/api/v1/countries?name=spai&active=true&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(countryPage.getBody().data()).extracting(CountryResponse::isoAlpha2).containsExactly("ES");
+    assertThat(countryPage.getBody().getData()).extracting(CountryResponse::getIsoAlpha2).containsExactly("ES");
     assertThat(this.outboxCount()).isEqualTo(eventsAfterCountryCreate);
 
     final UUID divisionId = this.createDivision();
@@ -136,12 +149,12 @@ class MasterDataSchemaIT {
         AdministrativeDivisionResponse.class);
     assertThat(division.getBody()).isEqualTo(
         new AdministrativeDivisionResponse(divisionId, "ES", "MAD", "Madrid", 1, true, 0));
-    final ResponseEntity<PageResponse<AdministrativeDivisionResponse>> divisionPage = this.restTemplate.exchange(
+    final ResponseEntity<AdministrativeDivisionPageResponse> divisionPage = this.restTemplate.exchange(
         "/api/v1/administrative-divisions?countryId=ES&name=mad&divisionLevel=1&active=true"
             + "&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(divisionPage.getBody().data()).extracting(AdministrativeDivisionResponse::id)
+    assertThat(divisionPage.getBody().getData()).extracting(AdministrativeDivisionResponse::getId)
         .containsExactly(divisionId);
 
     final UUID municipalityId = this.createMunicipality(divisionId);
@@ -151,25 +164,25 @@ class MasterDataSchemaIT {
         "/api/v1/municipalities/" + municipalityId, HttpMethod.GET, null, MunicipalityResponse.class);
     assertThat(municipality.getBody()).isEqualTo(
         new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid", true, 0));
-    final ResponseEntity<PageResponse<MunicipalityResponse>> municipalityPage = this.restTemplate.exchange(
+    final ResponseEntity<MunicipalityPageResponse> municipalityPage = this.restTemplate.exchange(
         "/api/v1/municipalities?administrativeDivisionId=" + divisionId
             + "&code=mad&active=true&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(municipalityPage.getBody().data()).extracting(MunicipalityResponse::id)
+    assertThat(municipalityPage.getBody().getData()).extracting(MunicipalityResponse::getId)
         .containsExactly(municipalityId);
 
     assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.PUT,
-        new UpdateCountryCommand("ESP", "España", false), ResourceIdResponse.class)
+        new UpdateCountryRequest("ESP", "España", false), ResourceIdResponse.class)
         .getStatusCode().value()).isEqualTo(200);
     this.assertOutboxEvent("country-out-0", "CountryUpdated", "Country", "ES");
     assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId, HttpMethod.PUT,
-        new UpdateAdministrativeDivisionCommand("MAD", "Comunidad de Madrid", 1, false),
+        new UpdateAdministrativeDivisionRequest("MAD", "Comunidad de Madrid", 1, false),
         ResourceIdResponse.class).getStatusCode().value()).isEqualTo(200);
     this.assertOutboxEvent("administrative-division-out-0",
         "AdministrativeDivisionUpdated", "AdministrativeDivision", divisionId.toString());
     assertThat(this.exchange("/api/v1/municipalities/" + municipalityId, HttpMethod.PUT,
-        new UpdateMunicipalityCommand("MAD", "Madrid capital", false), ResourceIdResponse.class)
+        new UpdateMunicipalityRequest("MAD", "Madrid capital", false), ResourceIdResponse.class)
         .getStatusCode().value()).isEqualTo(200);
     this.assertOutboxEvent("municipality-out-0", "MunicipalityUpdated", "Municipality",
         municipalityId.toString());
@@ -204,18 +217,18 @@ class MasterDataSchemaIT {
   private UUID createDivision() {
     final ResponseEntity<ResourceIdResponse> response = this.exchange(
         "/api/v1/administrative-divisions", HttpMethod.POST,
-        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true),
+        new CreateAdministrativeDivisionRequest("ES", "MAD", "Madrid", 1, true),
         ResourceIdResponse.class);
     assertThat(response.getStatusCode().value()).isEqualTo(201);
-    return UUID.fromString(response.getBody().id());
+    return UUID.fromString(response.getBody().getId());
   }
 
   private UUID createMunicipality(final UUID divisionId) {
     final ResponseEntity<ResourceIdResponse> response = this.exchange(
         "/api/v1/municipalities", HttpMethod.POST,
-        new CreateMunicipalityCommand(divisionId, "MAD", "Madrid", true), ResourceIdResponse.class);
+        new CreateMunicipalityRequest(divisionId, "MAD", "Madrid", true), ResourceIdResponse.class);
     assertThat(response.getStatusCode().value()).isEqualTo(201);
-    return UUID.fromString(response.getBody().id());
+    return UUID.fromString(response.getBody().getId());
   }
 
   private <T> ResponseEntity<T> exchange(
