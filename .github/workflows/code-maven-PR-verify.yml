@@ -4,6 +4,52 @@ on:
   pull_request:
 
 jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    name: End-to-end / Hotel reservation flow
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          java-version: '25.0.5+100000002.0.LTS'
+          distribution: 'temurin'
+
+      - name: Grant execute permission for mvnw
+        run: chmod +x mvnw
+
+      - name: Cache local Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Run end-to-end tests
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: 'true'
+        run: >-
+          ./mvnw -B -Pe2e -pl e2e-tests -am
+          -DskipUnitTests=true
+          -Dfailsafe.failIfNoSpecifiedTests=false
+          -Dit.test=HotelReservationFlowIT
+          verify
+
+      - name: Upload end-to-end logs
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: e2e-test-reports
+          path: |
+            e2e-tests/target/e2e-logs/
+            e2e-tests/target/failsafe-reports/
+          if-no-files-found: ignore
+
   tests:
     runs-on: ubuntu-latest
     name: Code / Verify
