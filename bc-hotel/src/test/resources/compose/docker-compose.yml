@@ -60,10 +60,10 @@ services:
     command: sh -c "((echo Waiting for Kafka to be ready...
       && sleep 15
       && echo Creating topics...
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.hotel.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.hotel.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact)&)
+      && kafka-topics --create --bootstrap-server kafka-broker-1-it:19092 --topic poc.hotel.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1-it:19092 --topic poc.room.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1-it:19092 --topic poc.reservation.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1-it:19092 --topic poc.roomTypeInventory.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact)&)
       && /etc/confluent/docker/run "
     networks:
       - it-testing
@@ -97,8 +97,10 @@ services:
     depends_on:
       schema-registry-it:
         condition: service_healthy
+    environment:
+      SCHEMA_REGISTRY_URL: http://schema-registry-it:8081
     build:
-      context: ./schema-registry
+      context: ../../../../../docker/schema-registry
       dockerfile: Dockerfile
     networks:
       - it-testing

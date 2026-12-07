@@ -3,11 +3,12 @@ package com.reservation.infrastructure.consumer;
 import static com.hotel.core.domain.utils.EventHelper.EVENT_TYPE;
 
 import java.util.function.Consumer;
+import java.util.UUID;
 
-import com.hotel.domain.avro.v1.HotelSnapshot;
 import com.reservation.domain.model.Hotel;
+import com.reservation.domain.usecase.DeleteHotelDataCommand;
 import com.reservation.domain.usecase.CreateHotelDataCommand;
-import com.reservation.infrastructure.consumer.mapper.HotelSnapshotEventMapper;
+import com.hotel.event.v1.HotelEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -19,18 +20,38 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class HotelDataConsumer {
 
-  private final HotelSnapshotEventMapper hotelSnapshotEventMapper;
-
   private final CreateHotelDataCommand createHotelDataCommand;
 
+  private final DeleteHotelDataCommand deleteHotelDataCommand;
+
   @Bean
-  public Consumer<Message<HotelSnapshot>> handleHotel() {
+  public Consumer<Message<HotelEvent>> handleHotel() {
     return message -> {
       log.info("[DATA-INPUT-HEADER-RECEIVED]: {}", message.getHeaders());
 
-      final Hotel hotel = this.hotelSnapshotEventMapper.mapToHotel(message.getPayload());
-
-      this.createHotelDataCommand.createHotelData(hotel);
+      final HotelEvent event = message.getPayload();
+      if (event.getEventType().toString().endsWith("Deleted")) {
+        if (event.getState() != null) {
+          throw new IllegalArgumentException("Deleted Hotel event must not contain state");
+        }
+        this.deleteHotelDataCommand.deleteHotelData(UUID.fromString(event.getAggregateId().toString()));
+      } else {
+        final com.hotel.event.v1.HotelState state = event.getState();
+        if (state == null) {
+          throw new IllegalArgumentException("Hotel event must contain state: " + event.getEventType());
+        }
+        final Hotel hotel = Hotel.builder()
+            .id(UUID.fromString(state.getId().toString()))
+            .version(event.getVersion())
+            .name(state.getName().toString())
+            .address(state.getAddress().toString())
+            .city(state.getCity().toString())
+            .state(state.getState().toString())
+            .country(state.getCountry().toString())
+            .postalCode(state.getPostalCode().toString())
+            .build();
+        this.createHotelDataCommand.createHotelData(hotel);
+      }
 
       log.info("{}: {}", message.getHeaders().get(EVENT_TYPE), message.getPayload());
     };

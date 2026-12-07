@@ -48,6 +48,8 @@ public class Hotel implements Serializable {
   @Size(max = 10)
   private String postalCode;
 
+  private int version;
+
   private List<Room> rooms;
 
   @Builder
@@ -68,12 +70,14 @@ public class Hotel implements Serializable {
     this.state = state;
     this.country = country;
     this.postalCode = postalCode;
+    this.version = version;
     this.rooms = rooms == null ? new ArrayList<>() : new ArrayList<>(rooms);
   }
 
   public static Hotel create(final Hotel hotel) {
     return Hotel.builder()
         .id(hotel.id())
+        .version(hotel.version())
         .name(hotel.name())
         .address(hotel.address())
         .city(hotel.city())
@@ -92,7 +96,14 @@ public class Hotel implements Serializable {
     this.rooms.add(room);
   }
 
+  public void removeRoom(final UUID roomId) {
+    if (this.rooms != null) {
+      this.rooms.removeIf(room -> room.id().equals(roomId));
+    }
+  }
+
   public void updateHotel(Hotel hotelEntity) {
+    this.version = hotelEntity.version;
     this.name = hotelEntity.name;
     this.address = hotelEntity.address;
     this.city = hotelEntity.city;
@@ -103,6 +114,10 @@ public class Hotel implements Serializable {
 
   public UUID id() {
     return this.id;
+  }
+
+  public int version() {
+    return this.version;
   }
 
   public String name() {

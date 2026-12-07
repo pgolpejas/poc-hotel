@@ -16,6 +16,7 @@
     <properties>
         <pitest.skip>false</pitest.skip>
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
+        <scs-outbox.version>1.2.0</scs-outbox.version>
 
         <openapi-generator.version>7.27.0</openapi-generator.version>
         <openapi.package.api>com.reservation.openapi.api</openapi.package.api>
@@ -31,8 +32,9 @@
             <artifactId>hotel-core</artifactId>
         </dependency>
         <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>outbox-starter</artifactId>
+            <groupId>dev.inditex.scsoutbox</groupId>
+            <artifactId>scs-outbox-jdbc-starter</artifactId>
+            <version>${scs-outbox.version}</version>
         </dependency>
 
         <dependency>
@@ -266,44 +268,17 @@
                         <param>http://127.0.0.1:8081</param>
                     </schemaRegistryUrls>
                     <subjects>
-                        <poc.reservation.domain.v1-value>
-                            ${project.basedir}/src/main/resources/asyncapi/v1/envelope/poc.reservation.domain.v1.avsc
-                        </poc.reservation.domain.v1-value>
-                        <com.reservation.domain.avro.v1.ReservationCreated>
-                            ${project.basedir}/src/main/resources/asyncapi/v1/imports/reservation_created.avsc
-                        </com.reservation.domain.avro.v1.ReservationCreated>
-                        <com.reservation.domain.avro.v1.ReservationUpdated>
-                            ${project.basedir}/src/main/resources/asyncapi/v1/imports/reservation_updated.avsc
-                        </com.reservation.domain.avro.v1.ReservationUpdated>
-                        <com.reservation.domain.avro.v1.ReservationDeleted>
-                            ${project.basedir}/src/main/resources/asyncapi/v1/imports/reservation_deleted.avsc
-                        </com.reservation.domain.avro.v1.ReservationDeleted>
+                        <com.reservation.event.v1.ReservationEvent>
+                            ${project.basedir}/src/main/resources/asyncapi/v1/imports/reservation_event.avsc
+                        </com.reservation.event.v1.ReservationEvent>
+                        <com.roomTypeInventory.event.v1.RoomTypeInventoryEvent>
+                            ${project.basedir}/src/main/resources/asyncapi/v1/imports/roomTypeInventory_event.avsc
+                        </com.roomTypeInventory.event.v1.RoomTypeInventoryEvent>
                     </subjects>
                     <schemaTypes>
-                        <poc.reservation.domain.v1-value>AVRO</poc.reservation.domain.v1-value>
-                        <com.reservation.domain.avro.v1.ReservationCreated>AVRO
-                        </com.reservation.domain.avro.v1.ReservationCreated>
-                        <com.reservation.domain.avro.v1.ReservationUpdated>AVRO
-                        </com.reservation.domain.avro.v1.ReservationUpdated>
-                        <com.reservation.domain.avro.v1.ReservationDeleted>AVRO
-                        </com.reservation.domain.avro.v1.ReservationDeleted>
+                        <com.reservation.event.v1.ReservationEvent>AVRO</com.reservation.event.v1.ReservationEvent>
+                        <com.roomTypeInventory.event.v1.RoomTypeInventoryEvent>AVRO</com.roomTypeInventory.event.v1.RoomTypeInventoryEvent>
                     </schemaTypes>
-                    <references>
-                        <poc.reservation.domain.v1-value>
-                            <reference>
-                                <name>com.reservation.domain.avro.v1.ReservationCreated</name>
-                                <subject>com.reservation.domain.avro.v1.ReservationCreated</subject>
-                            </reference>
-                            <reference>
-                                <name>com.reservation.domain.avro.v1.ReservationUpdated</name>
-                                <subject>com.reservation.domain.avro.v1.ReservationUpdated</subject>
-                            </reference>
-                            <reference>
-                                <name>com.reservation.domain.avro.v1.ReservationDeleted</name>
-                                <subject>com.reservation.domain.avro.v1.ReservationDeleted</subject>
-                            </reference>
-                        </poc.reservation.domain.v1-value>
-                    </references>
                 </configuration>
                 <goals>
                     <goal>register</goal>

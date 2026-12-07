@@ -1,0 +1,252 @@
+package com.masters.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.masters.application.command.CreateAdministrativeDivisionCommand;
+import com.masters.application.command.CreateCountryCommand;
+import com.masters.application.command.CreateMunicipalityCommand;
+import com.masters.application.command.UpdateAdministrativeDivisionCommand;
+import com.masters.application.command.UpdateCountryCommand;
+import com.masters.application.command.UpdateMunicipalityCommand;
+import com.masters.infrastructure.controller.AdministrativeDivisionResponse;
+import com.masters.infrastructure.controller.CountryResponse;
+import com.masters.infrastructure.controller.MunicipalityResponse;
+import com.masters.infrastructure.controller.PageResponse;
+import com.masters.infrastructure.controller.ResourceIdResponse;
+import com.masters.domain.model.Country;
+import com.masters.domain.model.CountryId;
+import com.masters.domain.repository.CountryStore;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.cloud.stream.binder.test.EnableTestBinder;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
+@EnableTestBinder
+@Testcontainers
+class MasterDataSchemaIT {
+
+  @Container
+  private static final PostgreSQLContainer<?> POSTGRES =
+      new PostgreSQLContainer<>("postgres:17.4")
+          .withDatabaseName("masters_db")
+          .withUsername("test")
+          .withPassword("test");
+
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
+
+  @Autowired
+  private CountryStore countryStore;
+
+  @Autowired
+  private TestRestTemplate restTemplate;
+
+  @BeforeEach
+  void cleanDatabase() {
+    this.jdbcTemplate.update("delete from municipality");
+    this.jdbcTemplate.update("delete from administrative_division");
+    this.jdbcTemplate.update("delete from country");
+    this.jdbcTemplate.update("delete from scs_outbox");
+  }
+
+  @DynamicPropertySource
+  static void databaseProperties(final DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+    registry.add("spring.datasource.username", POSTGRES::getUsername);
+    registry.add("spring.datasource.password", POSTGRES::getPassword);
+    registry.add("spring.cloud.stream.default-binder", () -> "test");
+    registry.add("scs-outbox.publishing.scheduler.fixed-rate", () -> "60000");
+  }
+
+  @Test
+  void liquibaseCreatesTheGeographyMasterTables() {
+    assertThat(tableExists("country")).isTrue();
+    assertThat(tableExists("administrative_division")).isTrue();
+    assertThat(tableExists("municipality")).isTrue();
+    assertThat(tableExists("scs_outbox")).isTrue();
+    assertThat(tableExists("shedlock")).isTrue();
+  }
+
+  @Test
+  void springDataJdbcPersistsAggregateVersionsAndRejectsStaleUpdates() {
+    final Instant now = Instant.parse("2026-12-07T10:15:30Z");
+    final Country original = this.countryStore.save(
+        Country.create(new CountryId("ZZ"), "ZZZ", "Testland", true, now, "service:bc-masters"));
+    assertThat(original.version()).isZero();
+
+    final Country current = original.update("ZZZ", "Current name", true, now.plusSeconds(1),
+        "service:bc-masters").orElseThrow();
+    final Country saved = this.countryStore.save(current);
+    assertThat(saved.version()).isEqualTo(1);
+
+    final Country stale = original.update("ZZZ", "Stale name", true, now.plusSeconds(2),
+        "service:bc-masters").orElseThrow();
+    assertThatThrownBy(() -> this.countryStore.save(stale))
+        .isInstanceOf(OptimisticLockingFailureException.class);
+  }
+
+  @Test
+  void crudEndpointsReturnPersistedDataAndCaptureAnEventForEachWriteAction() {
+    final ResponseEntity<ResourceIdResponse> createdCountry = this.exchange(
+        "/api/v1/countries", HttpMethod.POST,
+        new CreateCountryCommand("ES", "ESP", "Spain", true), ResourceIdResponse.class);
+    assertThat(createdCountry.getStatusCode().value()).isEqualTo(201);
+    assertThat(createdCountry.getBody()).isEqualTo(new ResourceIdResponse("ES"));
+    this.assertOutboxEvent("country-out-0", "CountryCreated", "Country", "ES");
+    final int eventsAfterCountryCreate = this.outboxCount();
+
+    final ResponseEntity<CountryResponse> country =
+        this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class);
+    assertThat(country.getStatusCode().value()).isEqualTo(200);
+    assertThat(country.getBody()).isEqualTo(new CountryResponse("ES", "ESP", "Spain", true, 0));
+    final ResponseEntity<PageResponse<CountryResponse>> countryPage = this.restTemplate.exchange(
+        "/api/v1/countries?name=spai&active=true&page=0&size=10&sortBy=name&direction=ASC",
+        HttpMethod.GET, null, new ParameterizedTypeReference<>() {
+        });
+    assertThat(countryPage.getBody().data()).extracting(CountryResponse::isoAlpha2).containsExactly("ES");
+    assertThat(this.outboxCount()).isEqualTo(eventsAfterCountryCreate);
+
+    final UUID divisionId = this.createDivision();
+    this.assertOutboxEvent("administrative-division-out-0",
+        "AdministrativeDivisionCreated", "AdministrativeDivision", divisionId.toString());
+    final ResponseEntity<AdministrativeDivisionResponse> division = this.exchange(
+        "/api/v1/administrative-divisions/" + divisionId, HttpMethod.GET, null,
+        AdministrativeDivisionResponse.class);
+    assertThat(division.getBody()).isEqualTo(
+        new AdministrativeDivisionResponse(divisionId, "ES", "MAD", "Madrid", 1, true, 0));
+    final ResponseEntity<PageResponse<AdministrativeDivisionResponse>> divisionPage = this.restTemplate.exchange(
+        "/api/v1/administrative-divisions?countryId=ES&name=mad&divisionLevel=1&active=true"
+            + "&page=0&size=10&sortBy=name&direction=ASC",
+        HttpMethod.GET, null, new ParameterizedTypeReference<>() {
+        });
+    assertThat(divisionPage.getBody().data()).extracting(AdministrativeDivisionResponse::id)
+        .containsExactly(divisionId);
+
+    final UUID municipalityId = this.createMunicipality(divisionId);
+    this.assertOutboxEvent("municipality-out-0", "MunicipalityCreated", "Municipality",
+        municipalityId.toString());
+    final ResponseEntity<MunicipalityResponse> municipality = this.exchange(
+        "/api/v1/municipalities/" + municipalityId, HttpMethod.GET, null, MunicipalityResponse.class);
+    assertThat(municipality.getBody()).isEqualTo(
+        new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid", true, 0));
+    final ResponseEntity<PageResponse<MunicipalityResponse>> municipalityPage = this.restTemplate.exchange(
+        "/api/v1/municipalities?administrativeDivisionId=" + divisionId
+            + "&code=mad&active=true&page=0&size=10&sortBy=name&direction=ASC",
+        HttpMethod.GET, null, new ParameterizedTypeReference<>() {
+        });
+    assertThat(municipalityPage.getBody().data()).extracting(MunicipalityResponse::id)
+        .containsExactly(municipalityId);
+
+    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.PUT,
+        new UpdateCountryCommand("ESP", "España", false), ResourceIdResponse.class)
+        .getStatusCode().value()).isEqualTo(200);
+    this.assertOutboxEvent("country-out-0", "CountryUpdated", "Country", "ES");
+    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId, HttpMethod.PUT,
+        new UpdateAdministrativeDivisionCommand("MAD", "Comunidad de Madrid", 1, false),
+        ResourceIdResponse.class).getStatusCode().value()).isEqualTo(200);
+    this.assertOutboxEvent("administrative-division-out-0",
+        "AdministrativeDivisionUpdated", "AdministrativeDivision", divisionId.toString());
+    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId, HttpMethod.PUT,
+        new UpdateMunicipalityCommand("MAD", "Madrid capital", false), ResourceIdResponse.class)
+        .getStatusCode().value()).isEqualTo(200);
+    this.assertOutboxEvent("municipality-out-0", "MunicipalityUpdated", "Municipality",
+        municipalityId.toString());
+    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class)
+        .getBody()).isEqualTo(new CountryResponse("ES", "ESP", "España", false, 1));
+    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId,
+        HttpMethod.GET, null, AdministrativeDivisionResponse.class).getBody())
+        .isEqualTo(new AdministrativeDivisionResponse(
+            divisionId, "ES", "MAD", "Comunidad de Madrid", 1, false, 1));
+    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId,
+        HttpMethod.GET, null, MunicipalityResponse.class).getBody())
+        .isEqualTo(new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid capital", false, 1));
+
+    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId, HttpMethod.DELETE,
+        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    this.assertOutboxEvent("municipality-out-0", "MunicipalityDeleted", "Municipality",
+        municipalityId.toString());
+    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId, HttpMethod.DELETE,
+        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    this.assertOutboxEvent("administrative-division-out-0",
+        "AdministrativeDivisionDeleted", "AdministrativeDivision", divisionId.toString());
+    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.DELETE,
+        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    this.assertOutboxEvent("country-out-0", "CountryDeleted", "Country", "ES");
+
+    assertThat(this.jdbcTemplate.queryForObject("select count(*) from country", Integer.class)).isZero();
+    assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from administrative_division", Integer.class)).isZero();
+    assertThat(this.jdbcTemplate.queryForObject("select count(*) from municipality", Integer.class)).isZero();
+  }
+
+  private UUID createDivision() {
+    final ResponseEntity<ResourceIdResponse> response = this.exchange(
+        "/api/v1/administrative-divisions", HttpMethod.POST,
+        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true),
+        ResourceIdResponse.class);
+    assertThat(response.getStatusCode().value()).isEqualTo(201);
+    return UUID.fromString(response.getBody().id());
+  }
+
+  private UUID createMunicipality(final UUID divisionId) {
+    final ResponseEntity<ResourceIdResponse> response = this.exchange(
+        "/api/v1/municipalities", HttpMethod.POST,
+        new CreateMunicipalityCommand(divisionId, "MAD", "Madrid", true), ResourceIdResponse.class);
+    assertThat(response.getStatusCode().value()).isEqualTo(201);
+    return UUID.fromString(response.getBody().id());
+  }
+
+  private <T> ResponseEntity<T> exchange(
+      final String path, final HttpMethod method, final Object body, final Class<T> responseType) {
+    final HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    return this.restTemplate.exchange(path, method, new HttpEntity<>(body, headers), responseType);
+  }
+
+  private void assertOutboxEvent(
+      final String binding, final String eventType, final String entityType, final String aggregateId) {
+    final List<String> headers = this.jdbcTemplate.queryForList(
+        "select headers from scs_outbox where binding_name = ? and headers like ?",
+        String.class, binding, "%" + eventType + "%");
+    assertThat(headers).hasSize(1);
+    assertThat(headers.getFirst()).contains(eventType, entityType, aggregateId,
+        "event_id", "occurred_on", "schema_version");
+    assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from scs_outbox where binding_name = ? and headers like ? "
+            + "and octet_length(payload) > 0",
+        Integer.class, binding, "%" + eventType + "%")).isEqualTo(1);
+  }
+
+  private int outboxCount() {
+    return this.jdbcTemplate.queryForObject("select count(*) from scs_outbox", Integer.class);
+  }
+
+  private boolean tableExists(final String tableName) {
+    return Boolean.TRUE.equals(this.jdbcTemplate.queryForObject(
+        "select exists (select 1 from information_schema.tables "
+            + "where table_schema = 'public' and table_name = ?)",
+        Boolean.class, tableName));
+  }
+}

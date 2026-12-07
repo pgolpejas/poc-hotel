@@ -32,173 +32,61 @@ servers:
 defaultContentType: application/*+avro
 
 channels:
-  poc.reservation.data.v1:
-    publish:
-      summary: Hotel Reservations Data Event.
-      description: Hotel Reservations Data Event.
-      operationId: reservationsDataEvent
-      tags:
-        - name: Reservation
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: reservation-snapshot
+  poc.hotel.v1:
+    subscribe:
+      operationId: consumeHotelEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/ReservationSnapshot'
-  poc.reservation.domain.v1:
-    publish:
-      summary: Hotel Reservations Domain Event.
-      description: Hotel Reservations Domain Event.
-      operationId: reservationsDomainEvent
-      tags:
-        - name: Reservation
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: reservation-domain
+        $ref: '#/components/messages/HotelEvent'
+  poc.room.v1:
+    subscribe:
+      operationId: consumeRoomEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/ReservationCreated'
-          - $ref: '#/components/messages/ReservationUpdated'
-          - $ref: '#/components/messages/ReservationDeleted'
-  poc.roomTypeInventory.domain.v1:
+        $ref: '#/components/messages/RoomEvent'
+  poc.reservation.v1:
     publish:
-      summary: Hotel RoomTypeInventory Domain Event.
-      description: Hotel RoomTypeInventory Domain Event.
-      operationId: roomTypeInventoriesDomainEvent
-      tags:
-        - name: RoomTypeInventory
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: roomTypeInventory-domain
+      operationId: publishReservationEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/RoomTypeInventoryCreated'
-          - $ref: '#/components/messages/RoomTypeInventoryUpdated'
-          - $ref: '#/components/messages/RoomTypeInventoryDeleted'
-  poc.roomTypeInventory.data.v1:
+        $ref: '#/components/messages/ReservationEvent'
+    subscribe:
+      operationId: consumeReservationEvent
+      message:
+        $ref: '#/components/messages/ReservationEvent'
+  poc.roomTypeInventory.v1:
     publish:
-      summary: Hotel RoomTypeInventory Data Event.
-      description: Hotel RoomTypeInventory Data Event.
-      operationId: roomTypeInventoriesDataEvent
-      tags:
-        - name: RoomTypeInventory
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: roomTypeInventory-snapshot
+      operationId: publishRoomTypeInventoryEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/RoomTypeInventorySnapshot'
-  poc.hotel.data.v1:
-    publish:
-      summary: Hotel Data Event.
-      description: Hotel Data Event.
-      operationId: hotelsDataEvent
-      tags:
-        - name: Hotel
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: hotel-snapshot
+        $ref: '#/components/messages/RoomTypeInventoryEvent'
+    subscribe:
+      operationId: consumeRoomTypeInventoryEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/ReservationSnapshot'
-  poc.room.data.v1:
-    publish:
-      summary: Hotel Room Data Event.
-      description: Hotel Room Data Event.
-      operationId: roomsDataEvent
-      tags:
-        - name: Room
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: room-snapshot
-      message:
-        oneOf:
-          - $ref: '#/components/messages/RoomSnapshot'
+        $ref: '#/components/messages/RoomTypeInventoryEvent'
 components:
   messages:
-    ReservationSnapshot:
-      name: ReservationSnapshot
-      title: ReservationSnapshot event
-      summary:  ReservationSnapshot event
+    HotelEvent:
+      name: HotelEvent
+      title: Hotel aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/reservation_snapshot.avsc'
-    ReservationCreated:
-      name: ReservationCreated
-      title: ReservationCreated domain event
-      summary: ReservationCreated domain event
+        $ref: 'v1/imports/hotel_event.avsc'
+    RoomEvent:
+      name: RoomEvent
+      title: Room aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/reservation_updated.avsc'
-    ReservationUpdated:
-      name: ReservationUpdated
-      title: ReservationUpdated domain event
-      summary: ReservationUpdated domain event
+        $ref: 'v1/imports/room_event.avsc'
+    ReservationEvent:
+      name: ReservationEvent
+      title: Reservation aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/reservation_created.avsc'
-    ReservationDeleted:
-      name: ReservationDeleted
-      title: ReservationDeleted domain event
-      summary: ReservationDeleted domain event
+        $ref: 'v1/imports/reservation_event.avsc'
+    RoomTypeInventoryEvent:
+      name: RoomTypeInventoryEvent
+      title: RoomTypeInventory aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/reservation_deleted.avsc'
-    RoomTypeInventorySnapshot:
-      name: RoomTypeInventorySnapshot
-      title: RoomTypeInventorySnapshot event
-      summary:  RoomTypeInventorySnapshot event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/roomTypeInventory_snapshot.avsc'
-    RoomTypeInventoryCreated:
-      name: RoomTypeInventoryCreated
-      title: RoomTypeInventoryCreated domain event
-      summary: RoomTypeInventoryCreated domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/roomTypeInventory_updated.avsc'
-    RoomTypeInventoryUpdated:
-      name: RoomTypeInventoryUpdated
-      title: RoomTypeInventoryUpdated domain event
-      summary: RoomTypeInventoryUpdated domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/roomTypeInventory_created.avsc'
-    RoomTypeInventoryDeleted:
-      name: RoomTypeInventoryDeleted
-      title: RoomTypeInventoryDeleted domain event
-      summary: RoomTypeInventoryDeleted domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/roomTypeInventory_deleted.avsc'
-    HotelSnapshot:
-      name: HotelSnapshot
-      title: HotelSnapshot event
-      summary: HotelSnapshot event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/hotel_snapshot.avsc'
-    RoomSnapshot:
-      name: RoomSnapshot
-      title: RoomSnapshot event
-      summary: RoomSnapshot event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/room_snapshot.avsc'
+        $ref: 'v1/imports/roomTypeInventory_event.avsc'

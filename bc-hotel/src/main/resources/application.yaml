@@ -55,14 +55,9 @@ spring:
 
   ######## Cloud stream Configuration  #########
   cloud:
-    # To consume domain events we need to use the function router
     function:
-      definition: functionRouter
-      routing-expression: "'handle' + headers['event_type']"
+      definition: handleHotel;handleRoom
     stream:
-      function:
-        routing:
-          enabled: true
       default:
         producer:
           useNativeEncoding: true
@@ -121,26 +116,29 @@ spring:
       #        avro:
       #          schema-locations: classpath:asyncapi/v1/imports/*.avsc
       bindings:
-        functionRouter-in-0:
-          destination: poc.hotel.domain.v1,poc.hotel.data.v1,poc.room.data.v1,poc.room.domain.v1
+        handleHotel-in-0:
+          destination: poc.hotel.v1
           contentType: application/*+avro
-          group: group-functionRouter-consumer
-        hotel-data-out-0:
-          destination: poc.hotel.data.v1
+          group: group-hotel-consumer
+        handleRoom-in-0:
+          destination: poc.room.v1
           contentType: application/*+avro
-          group: group-hotel-data-producer
-        hotel-domain-out-0:
-          destination: poc.hotel.domain.v1
+          group: group-room-consumer
+        hotel-out-0:
+          destination: poc.hotel.v1
           contentType: application/*+avro
-          group: group-hotel-domain-producer
-        room-data-out-0:
-          destination: poc.room.data.v1
+        room-out-0:
+          destination: poc.room.v1
           contentType: application/*+avro
-          group: group-room-data-producer
-        room-domain-out-0:
-          destination: poc.room.domain.v1
-          contentType: application/*+avro
-          group: group-room-domain-producer
+
+scs-outbox:
+  bindings:
+    inclusions:
+      - hotel-out-0
+      - room-out-0
+  publishing:
+    scheduler:
+      fixed-rate: 3000
 
 ######## Javers Configuration  #########
 javers:
@@ -164,30 +162,6 @@ javers:
     zonedDateTime: dd MMM yyyy, HH:mm:ssZ
     localDate: dd MMM yyyy
     localTime: HH:mm:ss
-
-######## Outbox Configuration  #########
-outbox:
-  enableOutboxSend: true
-  enableSnapshotSend: true
-  enableSchedule: true
-  eventBinding:
-    "[com.hotel.domain.avro.v1.HotelCreated]":
-      bindingName: hotel-domain-out-0
-    "[com.hotel.domain.avro.v1.HotelUpdated]":
-      bindingName: hotel-domain-out-0
-    "[com.hotel.domain.avro.v1.HotelDeleted]":
-      bindingName: hotel-domain-out-0
-    "[com.hotel.domain.avro.v1.HotelSnapshot]":
-      bindingName: hotel-data-out-0
-    "[com.room.domain.avro.v1.RoomCreated]":
-      bindingName: room-domain-out-0
-    "[com.room.domain.avro.v1.RoomUpdated]":
-      bindingName: room-domain-out-0
-    "[com.room.domain.avro.v1.RoomDeleted]":
-      bindingName: room-domain-out-0
-    "[com.room.domain.avro.v1.RoomSnapshot]":
-      bindingName: room-data-out-0
-
 
 ######## Observability Configuration  #########
 management:
@@ -244,7 +218,6 @@ logging:
     org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: WARN
     org.apache.kafka.clients.Metadata: WARN
     com.reservation: INFO
-    com.outbox: OFF
     org.hibernate.orm.jdbc.bind: TRACE
     io.confluent.kafka: INFO
   #    org.springframework.jdbc.core: TRACE

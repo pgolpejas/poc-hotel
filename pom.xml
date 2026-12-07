@@ -17,10 +17,10 @@
     <description>This API exposes endpoints to hotel availability</description>
 
     <modules>
+        <module>bc-masters</module>
         <module>bc-hotel</module>
         <module>bc-reservation</module>
         <module>hotel-core</module>
-        <module>outbox-starter</module>
     </modules>
     <packaging>pom</packaging>
 
@@ -123,17 +123,17 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>outbox-starter</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
                 <artifactId>bc-hotel</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>bc-reservation</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>bc-masters</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -403,7 +403,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
             
                 <configuration>
-                    <argLine>${argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1</argLine>
                 </configuration>
             </plugin>
             <!-- Used for integration tests -->
@@ -460,20 +460,20 @@
                         <param>com.**.*Converter</param>
                         <param>com.**.*Exception</param>
                         <param>com.hotel.core.**</param>
-                        <param>com.outbox.**</param>
                         <param>com.*.openapi.**</param>
                         <param>com.**.domain.avro.**</param>
                     </excludedClasses>
                     <targetClasses>
                         <param>com.hotel.*</param>
                         <param>com.reservation.*</param>
+                        <param>com.masters.*</param>
                     </targetClasses>
                     <outputFormats>
                         <outputFormat>HTML</outputFormat>
                         <outputFormat>XML</outputFormat>
                     </outputFormats>
                     <timestampedReports>false</timestampedReports>
-                    <mutationThreshold>40</mutationThreshold>
+                    <mutationThreshold>81</mutationThreshold>
                     <excludedClasses>
                         <param>com.hotel.*.*MapperImpl</param>
                         <param>com.hotel.*.CriteriaMapperImpl</param>

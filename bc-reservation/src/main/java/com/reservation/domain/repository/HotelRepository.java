@@ -9,5 +9,7 @@ public interface HotelRepository {
 
   void save(Hotel hotel);
 
+  void deleteById(UUID id);
+
   Optional<Hotel> findById(UUID id);
 }

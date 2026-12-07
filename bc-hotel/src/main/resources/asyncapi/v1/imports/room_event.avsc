@@ -1,0 +1,50 @@
+{
+  "namespace": "com.room.event.v1",
+  "type": "record",
+  "name": "RoomEvent",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string" },
+    { "name": "aggregateId", "type": "string" },
+    { "name": "occurredOn", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "triggeredBy", "type": "string" },
+    { "name": "version", "type": "int" },
+    {
+      "name": "changes",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "RoomFieldChange",
+          "fields": [
+            { "name": "field", "type": "string" },
+            { "name": "oldValue", "type": ["null", "string"], "default": null },
+            { "name": "newValue", "type": ["null", "string"], "default": null }
+          ]
+        }
+      },
+      "default": []
+    },
+    { "name": "traits", "type": ["null", { "type": "map", "values": "string" }], "default": null },
+    {
+      "name": "state",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "RoomState",
+          "fields": [
+            { "name": "id", "type": ["null", "string"], "default": null },
+            { "name": "roomTypeId", "type": ["null", "int"], "default": null },
+            { "name": "hotelId", "type": ["null", "string"], "default": null },
+            { "name": "name", "type": ["null", "string"], "default": null },
+            { "name": "floor", "type": ["null", "int"], "default": null },
+            { "name": "roomNumber", "type": ["null", "string"], "default": null },
+            { "name": "available", "type": ["null", "boolean"], "default": null }
+          ]
+        }
+      ],
+      "default": null
+    }
+  ]
+}

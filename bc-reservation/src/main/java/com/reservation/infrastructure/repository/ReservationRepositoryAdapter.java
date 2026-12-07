@@ -9,10 +9,10 @@ import java.util.stream.Stream;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
-import com.outbox.annotation.Outbox;
 import com.reservation.domain.model.Reservation;
 import com.reservation.domain.repository.ReservationRepository;
 import com.reservation.infrastructure.repository.entity.ReservationEntity;
@@ -41,6 +41,8 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
 
   private final ReservationRepositoryMapper reservationRepositoryMapper;
 
+  private final DomainEventPublisher domainEventPublisher;
+
   private final CriteriaBuilderUtil criteriaBuilderUtil;
 
   private final JaversUtil javersUtil;
@@ -63,7 +65,6 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
       ReservationEntity_.UPDATED_BY
   };
 
-  @Outbox
   @Override
   @Transactional
   public void save(final Reservation reservation) {
@@ -74,6 +75,7 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
         throw new ObjectOptimisticLockingFailureException(ReservationEntity.class, reservation.id().value());
       }
       this.reservationJpaRepository.save(this.reservationRepositoryMapper.mapToEntity(reservation));
+      this.publishEvents(reservation);
       return;
     }
 
@@ -83,13 +85,14 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
     }
     this.reservationRepositoryMapper.updateEntity(reservation, entity);
     this.reservationJpaRepository.save(entity);
+    this.publishEvents(reservation);
   }
 
-  @Outbox
   @Override
   @Transactional
   public void delete(final Reservation reservation) {
     this.reservationJpaRepository.deleteByPK(reservation.id().value());
+    this.publishEvents(reservation);
   }
 
   @Transactional
@@ -146,6 +149,10 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
             .build())
         .data(reservations)
         .build();
+  }
+
+  private void publishEvents(final Reservation reservation) {
+    reservation.domainEvents().forEach(this.domainEventPublisher::publish);
   }
 
   @Override

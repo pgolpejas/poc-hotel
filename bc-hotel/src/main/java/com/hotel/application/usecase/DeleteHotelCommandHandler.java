@@ -26,7 +26,6 @@ public class DeleteHotelCommandHandler implements DeleteHotelCommand {
       throw new HotelNotFoundException("Hotel with id %s not found", id.toString());
     }
     final Hotel hotel = optionalHotel.get();
-    hotel.delete(java.time.Instant.now(), "system");
-    this.hotelRepository.delete(hotel);
+    hotel.delete(java.time.Instant.now(), "system").ifPresent(this.hotelRepository::delete);
   }
 }

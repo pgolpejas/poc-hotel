@@ -1,11 +1,10 @@
 package com.hotel.infrastructure.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.openapi.model.CriteriaRequestDto;
@@ -14,9 +13,6 @@ import com.hotel.openapi.model.HotelListResponse;
 import com.hotel.openapi.model.HotelPaginationResponse;
 import com.hotel.utils.BaseITTest;
 import com.hotel.utils.RequestUtils;
-import com.outbox.data.OutboxEntity;
-import com.outbox.data.OutboxRepository;
-import com.outbox.data.SnapshotEntity;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 @AutoConfigureTestRestTemplate
@@ -51,12 +48,7 @@ class HotelControllerIT extends BaseITTest {
   protected TestRestTemplate restTemplate;
 
   @Autowired
-  @Qualifier("outboxSnapshotRepository")
-  private OutboxRepository<SnapshotEntity> outboxSnapshotRepository;
-
-  @Autowired
-  @Qualifier("outboxDomainRepository")
-  private OutboxRepository<OutboxEntity> outboxDomainRepository;
+  private JdbcTemplate jdbcTemplate;
 
   @Nested
   class FindById {
@@ -182,14 +174,8 @@ class HotelControllerIT extends BaseITTest {
       final HotelDto answer = response.getBody();
       assertThat(answer).as("hotel").isNotNull();
 
-      await().atMost(1, TimeUnit.SECONDS)
-          .until(() -> HotelControllerIT.this.outboxDomainRepository
-              .findByAggregateId(answer.getId().toString()).stream()
-              .allMatch(outboxEntity -> outboxEntity.getPublishedAt() != null));
-      await().atMost(1, TimeUnit.SECONDS)
-          .until(() -> HotelControllerIT.this.outboxSnapshotRepository
-              .findByAggregateId(answer.getId().toString()).stream()
-              .allMatch(outboxEntity -> outboxEntity.getPublishedAt() != null));
+      HotelControllerIT.this.assertOutboxEvent(
+          "hotel-out-0", "HotelCreated", "Hotel", answer.getId().toString());
     }
 
     @Test
@@ -264,6 +250,7 @@ class HotelControllerIT extends BaseITTest {
       assertThat(answer).as("hotel").isNotNull();
       assertThat(answer.getName()).as("name").isEqualTo("Hotel");
       assertThat(answer.getCity()).as("city").isEqualTo("City");
+      HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelUpdated", "Hotel", hotelId.toString());
     }
   }
 
@@ -279,6 +266,7 @@ class HotelControllerIT extends BaseITTest {
           HttpMethod.DELETE, RequestUtils.buildRequest(null, null), Void.class, hotelId);
 
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelDeleted", "Hotel", hotelId);
     }
 
     @Test
@@ -290,6 +278,20 @@ class HotelControllerIT extends BaseITTest {
 
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+  }
+
+  private void assertOutboxEvent(
+      final String binding, final String eventType, final String entityType, final String aggregateId) {
+    final List<String> headers = this.jdbcTemplate.queryForList(
+        "select headers from scs_outbox where binding_name = ? and headers like ?",
+        String.class, binding, "%" + eventType + "%");
+    assertThat(headers).hasSize(1);
+    assertThat(headers.getFirst()).contains(eventType, entityType, aggregateId,
+        "event_id", "occurred_on", "schema_version");
+    assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from scs_outbox where binding_name = ? and headers like ? "
+            + "and octet_length(payload) > 0",
+        Integer.class, binding, "%" + eventType + "%")).isEqualTo(1);
   }
 
 }

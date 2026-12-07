@@ -116,13 +116,13 @@ services:
     command: sh -c "((echo Waiting for Kafka to be ready...
       && sleep 15
       && echo Creating topics...
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.reservation.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.reservation.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.hotel.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.hotel.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.room.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.room.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete)&)
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.hotel.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.room.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.reservation.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.masters.country.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.masters.administrativeDivision.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
+      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.masters.municipality.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact)&)
       && /etc/confluent/docker/run "
     networks:
       - poc-hotel-local-des

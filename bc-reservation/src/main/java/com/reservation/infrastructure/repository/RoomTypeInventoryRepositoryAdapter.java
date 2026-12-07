@@ -10,10 +10,10 @@ import java.util.stream.Stream;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
-import com.outbox.annotation.Outbox;
 import com.reservation.domain.model.RoomTypeInventory;
 import com.reservation.domain.repository.RoomTypeInventoryRepository;
 import com.reservation.infrastructure.repository.entity.RoomTypeInventoryEntity;
@@ -42,6 +42,8 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
 
   private final RoomTypeInventoryRepositoryMapper roomTypeInventoryRepositoryMapper;
 
+  private final DomainEventPublisher domainEventPublisher;
+
   private final CriteriaBuilderUtil criteriaBuilderUtil;
 
   private final JaversUtil javersUtil;
@@ -63,7 +65,6 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
       RoomTypeInventoryEntity_.UPDATED_BY
   };
 
-  @Outbox
   @Override
   @Transactional
   public void save(final RoomTypeInventory roomTypeInventory) {
@@ -76,6 +77,7 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
       }
       this.roomTypeInventoryJpaRepository.save(
           this.roomTypeInventoryRepositoryMapper.mapToEntity(roomTypeInventory));
+      this.publishEvents(roomTypeInventory);
       return;
     }
 
@@ -86,13 +88,14 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
     }
     this.roomTypeInventoryRepositoryMapper.updateEntity(roomTypeInventory, entity);
     this.roomTypeInventoryJpaRepository.save(entity);
+    this.publishEvents(roomTypeInventory);
   }
 
-  @Outbox
   @Override
   @Transactional
   public void delete(final RoomTypeInventory roomTypeInventory) {
     this.roomTypeInventoryJpaRepository.deleteByPK(roomTypeInventory.id().value());
+    this.publishEvents(roomTypeInventory);
   }
 
   @Transactional
@@ -168,6 +171,10 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
             .build())
         .data(roomTypeInventories)
         .build();
+  }
+
+  private void publishEvents(final RoomTypeInventory inventory) {
+    inventory.domainEvents().forEach(this.domainEventPublisher::publish);
   }
 
   @Override

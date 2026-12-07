@@ -2,6 +2,7 @@ package com.reservation.infrastructure.controller;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 @AutoConfigureTestRestTemplate
@@ -31,6 +33,9 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
   @Autowired
   protected TestRestTemplate restTemplate;
+
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
 
   private static final String DELIMITER_PATH = "/";
 
@@ -60,6 +65,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final RoomTypeInventoryDto answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryCreated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
 
     @Test
@@ -264,6 +271,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       final RoomTypeInventoryDto answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
       Assertions.assertThat(answer.getRoomTypeId()).as("roomTypeId").isEqualTo(4);
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryUpdated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
   }
 
@@ -280,6 +289,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
           roomTypeInventoryId);
 
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryDeleted", "RoomTypeInventory", roomTypeInventoryId);
     }
 
     @Test
@@ -292,6 +303,20 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+  }
+
+  private void assertOutboxEvent(
+      final String binding, final String eventType, final String entityType, final String aggregateId) {
+    final List<String> headers = this.jdbcTemplate.queryForList(
+        "select headers from scs_outbox where binding_name = ? and headers like ?",
+        String.class, binding, "%" + eventType + "%");
+    Assertions.assertThat(headers).hasSize(1);
+    Assertions.assertThat(headers.getFirst()).contains(eventType, entityType, aggregateId,
+        "event_id", "occurred_on", "schema_version");
+    Assertions.assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from scs_outbox where binding_name = ? and headers like ? "
+            + "and octet_length(payload) > 0",
+        Integer.class, binding, "%" + eventType + "%")).isEqualTo(1);
   }
 
 }

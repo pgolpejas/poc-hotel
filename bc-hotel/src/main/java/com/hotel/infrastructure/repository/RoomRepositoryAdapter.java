@@ -3,6 +3,7 @@ package com.hotel.infrastructure.repository;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
@@ -12,7 +13,6 @@ import com.hotel.infrastructure.entity.RoomEntity;
 import com.hotel.infrastructure.entity.RoomEntity_;
 import com.hotel.infrastructure.repository.jpa.RoomJpaRepository;
 import com.hotel.infrastructure.repository.mapper.RoomRepositoryMapper;
-import com.outbox.annotation.Outbox;
 import com.turkraft.springfilter.converter.FilterSpecification;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -41,6 +41,8 @@ public class RoomRepositoryAdapter implements RoomRepository {
 
     private final RoomRepositoryMapper roomRepositoryMapper;
 
+    private final DomainEventPublisher domainEventPublisher;
+
     private final CriteriaBuilderUtil criteriaBuilderUtil;
 
     private final JaversUtil javersUtil;
@@ -63,7 +65,6 @@ public class RoomRepositoryAdapter implements RoomRepository {
             RoomEntity_.UPDATED_BY
     };
 
-    @Outbox
     @Override
     @Transactional
     public void save(final Room room) {
@@ -73,6 +74,7 @@ public class RoomRepositoryAdapter implements RoomRepository {
                 throw new ObjectOptimisticLockingFailureException(RoomEntity.class, room.id().value());
             }
             this.roomJpaRepository.save(this.roomRepositoryMapper.mapToEntity(room));
+            this.publishEvents(room);
             return;
         }
 
@@ -83,13 +85,14 @@ public class RoomRepositoryAdapter implements RoomRepository {
         // Keep JPA's @Version value managed by the provider while copying domain state.
         this.roomRepositoryMapper.updateEntity(room, entity);
         this.roomJpaRepository.save(entity);
+        this.publishEvents(room);
     }
 
-    @Outbox
     @Override
     @Transactional
     public void delete(final Room room) {
         this.roomJpaRepository.deleteByPK(room.id().value());
+        this.publishEvents(room);
     }
 
     @Transactional
@@ -158,6 +161,10 @@ public class RoomRepositoryAdapter implements RoomRepository {
                         .build())
                 .data(roomTypeInventories)
                 .build();
+    }
+
+    private void publishEvents(final Room room) {
+        room.domainEvents().forEach(this.domainEventPublisher::publish);
     }
 
     @Override

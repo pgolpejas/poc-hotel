@@ -8,9 +8,10 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import com.hotel.core.domain.ddd.DomainError;
+import com.hotel.core.domain.ddd.AggregateDomainEvent;
 import com.reservation.domain.error.InvalidReservationError;
 import com.hotel.core.domain.ddd.Metadata;
-import com.reservation.domain.event.ReservationDomainEvent;
+import com.reservation.domain.event.ReservationState;
 import com.reservation.domain.id.reservation.GuestId;
 import com.reservation.domain.id.reservation.HotelRefId;
 import com.reservation.domain.id.reservation.ReservationDates;
@@ -54,10 +55,11 @@ class ReservationTest {
     assertThat(reservation.metadata().createdAt()).isEqualTo(NOW);
     assertThat(reservation.getAggregateId()).hasToString(ID.value().toString());
     assertThat(reservation.domainEvents()).hasSize(1);
-    final var event = (ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
+    final var event = (AggregateDomainEvent<?>) reservation.domainEvents()
         .getFirst();
     assertThat(event.getActionType()).isEqualTo("ReservationCreated");
-    assertThat(event.status()).isEqualTo("CONFIRMED");
+    assertThat(event.state()).isEqualTo(new ReservationState(ID.value().toString(), HOTEL_ID.value().toString(),
+        ROOM_TYPE_ID, GUEST_ID.value().toString(), "2026-01-10", "2026-01-15", "CONFIRMED"));
     assertThat(event.version()).isZero();
   }
 
@@ -70,20 +72,9 @@ class ReservationTest {
 
     assertThat(reservation.status()).isNull();
     assertThat(reservation.domainEvents()).hasSize(1);
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).status()).isNull();
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).id()).isEqualTo(ID.value());
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).hotelId()).isEqualTo(HOTEL_ID.value());
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).roomTypeId()).isEqualTo(ROOM_TYPE_ID);
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).guestId()).isEqualTo(GUEST_ID.value());
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).start()).isEqualTo(LocalDate.of(2026, 1, 10));
-    assertThat(((ReservationDomainEvent.ReservationCreatedEvent) reservation.domainEvents()
-        .getFirst()).end()).isEqualTo(LocalDate.of(2026, 1, 15));
+    assertThat(((AggregateDomainEvent<?>) reservation.domainEvents().getFirst()).state())
+        .isEqualTo(new ReservationState(ID.value().toString(), HOTEL_ID.value().toString(), ROOM_TYPE_ID,
+            GUEST_ID.value().toString(), "2026-01-10", "2026-01-15", null));
   }
 
   @Test
@@ -161,16 +152,11 @@ class ReservationTest {
 
     assertThat(updated.metadata().updatedAt()).isEqualTo(NOW.plusSeconds(1));
     assertThat(updated.domainEvents()).hasSize(1);
-    final var event = (ReservationDomainEvent.ReservationUpdatedEvent) updated.domainEvents()
+    final var event = (AggregateDomainEvent<?>) updated.domainEvents()
         .getFirst();
     assertThat(event.getActionType()).isEqualTo("ReservationUpdated");
-    assertThat(event.id()).isEqualTo(ID.value());
-    assertThat(event.hotelId()).isEqualTo(HOTEL_ID.value());
-    assertThat(event.roomTypeId()).isEqualTo(11);
-    assertThat(event.guestId()).isEqualTo(GUEST_ID.value());
-    assertThat(event.start()).isEqualTo(LocalDate.of(2026, 1, 12));
-    assertThat(event.end()).isEqualTo(LocalDate.of(2026, 1, 16));
-    assertThat(event.status()).isEqualTo("CHECKED_IN");
+    assertThat(event.state()).isEqualTo(new ReservationState(ID.value().toString(), HOTEL_ID.value().toString(),
+        11, GUEST_ID.value().toString(), "2026-01-12", "2026-01-16", "CHECKED_IN"));
   }
 
   @Test

@@ -16,6 +16,7 @@
     <properties>
         <pitest.skip>false</pitest.skip>
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
+        <scs-outbox.version>1.2.0</scs-outbox.version>
 
         <openapi-generator.version>7.27.0</openapi-generator.version>
         <openapi.package.api>com.hotel.openapi.api</openapi.package.api>
@@ -31,8 +32,9 @@
             <artifactId>hotel-core</artifactId>
         </dependency>
         <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>outbox-starter</artifactId>
+            <groupId>dev.inditex.scsoutbox</groupId>
+            <artifactId>scs-outbox-jdbc-starter</artifactId>
+            <version>${scs-outbox.version}</version>
         </dependency>
 
         <dependency>

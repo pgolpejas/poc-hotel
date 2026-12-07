@@ -3,6 +3,7 @@ package com.hotel.infrastructure.repository;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
@@ -12,7 +13,6 @@ import com.hotel.infrastructure.entity.HotelEntity;
 import com.hotel.infrastructure.entity.HotelEntity_;
 import com.hotel.infrastructure.repository.jpa.HotelJpaRepository;
 import com.hotel.infrastructure.repository.mapper.HotelRepositoryMapper;
-import com.outbox.annotation.Outbox;
 import com.turkraft.springfilter.converter.FilterSpecification;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -41,6 +41,8 @@ public class HotelRepositoryAdapter implements HotelRepository {
 
     private final HotelRepositoryMapper hotelRepositoryMapper;
 
+    private final DomainEventPublisher domainEventPublisher;
+
     private final CriteriaBuilderUtil criteriaBuilderUtil;
 
     private final JaversUtil javersUtil;
@@ -63,7 +65,6 @@ public class HotelRepositoryAdapter implements HotelRepository {
             HotelEntity_.UPDATED_BY,
     };
 
-    @Outbox
     @Override
     @Transactional
     public void save(final Hotel hotel) {
@@ -73,6 +74,7 @@ public class HotelRepositoryAdapter implements HotelRepository {
                 throw new ObjectOptimisticLockingFailureException(HotelEntity.class, hotel.id().value());
             }
             this.hotelJpaRepository.save(this.hotelRepositoryMapper.mapToEntity(hotel));
+            this.publishEvents(hotel);
             return;
         }
 
@@ -82,13 +84,14 @@ public class HotelRepositoryAdapter implements HotelRepository {
         }
         this.hotelRepositoryMapper.updateEntity(hotel, entity);
         this.hotelJpaRepository.save(entity);
+        this.publishEvents(hotel);
     }
 
-    @Outbox
     @Override
     @Transactional
     public void delete(final Hotel hotel) {
         this.hotelJpaRepository.deleteByPK(hotel.id().value());
+        this.publishEvents(hotel);
     }
 
     @Transactional
@@ -150,6 +153,10 @@ public class HotelRepositoryAdapter implements HotelRepository {
                         .build())
                 .data(hotels)
                 .build();
+    }
+
+    private void publishEvents(final Hotel hotel) {
+        hotel.domainEvents().forEach(this.domainEventPublisher::publish);
     }
 
     @Override

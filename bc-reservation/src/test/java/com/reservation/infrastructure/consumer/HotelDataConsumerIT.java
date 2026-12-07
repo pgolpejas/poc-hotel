@@ -3,6 +3,7 @@ package com.reservation.infrastructure.consumer;
 import static com.hotel.core.domain.utils.EventHelper.EVENT_TYPE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,7 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.hotel.core.domain.dto.PaginationResponse;
-import com.hotel.domain.avro.v1.HotelSnapshot;
+import com.hotel.event.v1.HotelEvent;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
 import com.reservation.domain.repository.AggregatedReservationRepository;
@@ -28,6 +29,8 @@ import org.springframework.test.context.jdbc.Sql;
 
 class HotelDataConsumerIT extends BaseITTest {
 
+  private static final UUID HOTEL_ID = UUID.fromString("d1a97f69-7fa0-4301-b498-128d78860828");
+
   @Autowired
   private HotelDataConsumer hotelDataConsumer;
 
@@ -37,46 +40,53 @@ class HotelDataConsumerIT extends BaseITTest {
   @Autowired
   private AggregatedReservationRepository aggregatedReservationRepository;
 
-  private static final UUID HOTEL_ID = UUID.fromString("d1a97f69-7fa0-4301-b498-128d78860828");
-
   @Test
-  void when_hotel_not_created_and_not_reservation_by_hotel_id_then_add_hotel_in_redis() {
-
+  void when_hotel_event_and_hotel_missing_then_upsert_projection() {
     this.cleanRedis();
+    final HotelEvent event = hotelEvent("HotelCreated", hotelState());
 
-    final HotelSnapshot hotelSnapshot = createHotelSnapshot();
+    this.hotelDataConsumer.handleHotel().accept(message(event));
 
-    final Message<HotelSnapshot> message = createHotelSnapshotMessage(hotelSnapshot);
-
-    this.hotelDataConsumer.handleHotel().accept(message);
-
-    this.validateAddedHotelToHotelInRedis(hotelSnapshot);
-
-    final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(hotelSnapshot);
-    assertThat(paginationResponse).isNotNull();
-    assertThat(paginationResponse.data()).isEmpty();
+    this.validateAddedHotelToHotelInRedis(event);
+    assertThat(this.findReservations().data()).isEmpty();
   }
 
   @Test
-  void when_hotel_created_and_not_reservation_by_hotel_id_then_update_hotel_in_redis() {
-
+  void when_hotel_event_and_hotel_exists_then_update_projection() {
     this.cleanRedis();
+    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
+    final HotelEvent event = hotelEvent("HotelUpdated", hotelState());
 
-    this.addHotelToRedis();
+    this.hotelDataConsumer.handleHotel().accept(message(event));
 
-    final HotelSnapshot hotelSnapshot = createHotelSnapshot();
+    this.validateAddedHotelToHotelInRedis(event);
+    assertThat(this.findReservations().data()).isEmpty();
+  }
 
-    final Message<HotelSnapshot> message = createHotelSnapshotMessage(hotelSnapshot);
+  @Test
+  @Sql({"/sql/aggregated-reservation/single_without_hotel_data.sql"})
+  void when_hotel_event_and_reservations_exist_then_update_embedded_hotel() {
+    this.cleanRedis();
+    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID)
+        .rooms(List.of(RoomEntity.builder().id(UUID.randomUUID()).build()))
+        .build());
+    final HotelEvent event = hotelEvent("HotelUpdated", hotelState());
 
-    this.hotelDataConsumer.handleHotel().accept(message);
+    this.hotelDataConsumer.handleHotel().accept(message(event));
 
-    this.validateAddedHotelToHotelInRedis(hotelSnapshot);
+    this.validateAddedHotelToHotelInRedis(event);
+    assertThat(this.findReservations().data()).hasSize(1);
+    assertThat(this.findReservations().data().getFirst().getReservation().hotel().rooms()).hasSize(1);
+  }
 
-    final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(hotelSnapshot);
-    assertThat(paginationResponse).isNotNull();
-    assertThat(paginationResponse.data()).isEmpty();
+  @Test
+  void when_hotel_deleted_then_remove_projection() {
+    this.cleanRedis();
+    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
+
+    this.hotelDataConsumer.handleHotel().accept(message(hotelEvent("HotelDeleted", null)));
+
+    assertThat(this.hotelRedisRepository.findById(HOTEL_ID)).isEmpty();
   }
 
   private void cleanRedis() {
@@ -84,10 +94,19 @@ class HotelDataConsumerIT extends BaseITTest {
     assertThat(this.hotelRedisRepository.findAll()).isEmpty();
   }
 
-  private static HotelSnapshot createHotelSnapshot() {
-    return HotelSnapshot.newBuilder()
-        .setVersion(0)
-        .setId(HOTEL_ID)
+  private PaginationResponse<AggregatedReservation> findReservations() {
+    return this.aggregatedReservationRepository.searchBySelection(AggregatedReservationCriteria.builder()
+        .hotelIds(Set.of(HOTEL_ID))
+        .page(0)
+        .limit(-1)
+        .sortDirection("ASC")
+        .sortBy("start_date")
+        .build());
+  }
+
+  private static com.hotel.event.v1.HotelState hotelState() {
+    return com.hotel.event.v1.HotelState.newBuilder()
+        .setId(HOTEL_ID.toString())
         .setName("Hotel 1")
         .setAddress("Address 1")
         .setCity("City 1")
@@ -97,95 +116,37 @@ class HotelDataConsumerIT extends BaseITTest {
         .build();
   }
 
-  @Test
-  @Sql({"/sql/aggregated-reservation/single_without_hotel_data.sql"})
-  void when_hotel_created_and_reservation_by_hotel_id_then_add_hotel_to_redis_and_update_reservation() {
-
-    this.cleanRedis();
-
-    this.addHotelToRedis();
-
-    final HotelSnapshot hotelSnapshot = createHotelSnapshot();
-
-    final Message<HotelSnapshot> message = createHotelSnapshotMessage(hotelSnapshot);
-
-    this.hotelDataConsumer.handleHotel().accept(message);
-
-    this.validateAddedHotelToHotelInRedis(hotelSnapshot);
-
-    final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(hotelSnapshot);
-    assertThat(paginationResponse).isNotNull();
-    assertThat(paginationResponse.data()).hasSize(1);
-    assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).isEmpty();
-  }
-
-  @Test
-  @Sql({"/sql/aggregated-reservation/single_without_hotel_data.sql"})
-  void when_hotel_created_with_rooms_and_reservation_by_hotel_id_then_add_hotel_to_redis_and_update_reservation() {
-
-    this.cleanRedis();
-
-    this.hotelRedisRepository.save(HotelEntity.builder()
-        .id(HOTEL_ID)
-        .rooms(List.of(RoomEntity.builder()
-            .id(UUID.randomUUID())
-            .build()))
-        .build());
-
-    final HotelSnapshot hotelSnapshot = createHotelSnapshot();
-
-    final Message<HotelSnapshot> message = createHotelSnapshotMessage(hotelSnapshot);
-
-    this.hotelDataConsumer.handleHotel().accept(message);
-
-    this.validateAddedHotelToHotelInRedis(hotelSnapshot);
-
-    final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(hotelSnapshot);
-    assertThat(paginationResponse).isNotNull();
-    assertThat(paginationResponse.data()).hasSize(1);
-    assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).hasSize(1);
-  }
-
-  private void addHotelToRedis() {
-    this.hotelRedisRepository.save(HotelEntity.builder()
-        .id(HOTEL_ID)
-        .build());
-  }
-
-  private PaginationResponse<AggregatedReservation> getAggregatedReservationPaginationResponse(HotelSnapshot hotelSnapshot) {
-    return this.aggregatedReservationRepository.searchBySelection(AggregatedReservationCriteria.builder()
-        .hotelIds(Set.of(hotelSnapshot.getId()))
-        .page(0)
-        .limit(-1)
-        .sortDirection("ASC")
-        .sortBy("start_date")
-        .build());
-  }
-
-  private static @NotNull Message<HotelSnapshot> createHotelSnapshotMessage(HotelSnapshot hotelSnapshot) {
-    final Map<String, Object> headers = new HashMap<>();
-    headers.put(EVENT_TYPE, "HOTEL_SNAPSHOT");
-    return MessageBuilder.withPayload(hotelSnapshot)
-        .copyHeaders(headers)
+  private static HotelEvent hotelEvent(final String eventType, final com.hotel.event.v1.HotelState state) {
+    return HotelEvent.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventType(eventType)
+        .setAggregateId(HOTEL_ID.toString())
+        .setOccurredOn(Instant.parse("2026-12-07T10:15:30Z"))
+        .setTriggeredBy("service:test")
+        .setVersion(1)
+        .setChanges(List.of())
+        .setState(state)
         .build();
   }
 
-  private void validateAddedHotelToHotelInRedis(HotelSnapshot hotelSnapshot) {
-    final Optional<HotelEntity> optHotelEntity = this.hotelRedisRepository.findById(HOTEL_ID);
-
-    assertThat(optHotelEntity).isPresent();
-
-    final HotelEntity hotelEntity = optHotelEntity.get();
-    assertThat(hotelEntity.getCity()).isEqualTo(hotelSnapshot.getCity());
-    assertThat(hotelEntity.getCountry()).isEqualTo(hotelSnapshot.getCountry());
-    assertThat(hotelEntity.getPostalCode()).isEqualTo(hotelSnapshot.getPostalCode());
-    assertThat(hotelEntity.getAddress()).isEqualTo(hotelSnapshot.getAddress());
-    assertThat(hotelEntity.getId()).isEqualTo(hotelSnapshot.getId());
-    assertThat(hotelEntity.getName()).isEqualTo(hotelSnapshot.getName());
-    assertThat(hotelEntity.getVersion()).isEqualTo(hotelSnapshot.getVersion());
-    assertThat(hotelEntity.getState()).isEqualTo(hotelSnapshot.getState());
+  private static @NotNull Message<HotelEvent> message(final HotelEvent event) {
+    final Map<String, Object> headers = new HashMap<>();
+    headers.put(EVENT_TYPE, event.getEventType().toString());
+    return MessageBuilder.withPayload(event).copyHeaders(headers).build();
   }
 
+  private void validateAddedHotelToHotelInRedis(final HotelEvent event) {
+    final Optional<HotelEntity> optHotelEntity = this.hotelRedisRepository.findById(HOTEL_ID);
+    assertThat(optHotelEntity).isPresent();
+    final HotelEntity hotelEntity = optHotelEntity.get();
+    final com.hotel.event.v1.HotelState state = event.getState();
+    assertThat(hotelEntity.getCity()).isEqualTo(state.getCity().toString());
+    assertThat(hotelEntity.getCountry()).isEqualTo(state.getCountry().toString());
+    assertThat(hotelEntity.getPostalCode()).isEqualTo(state.getPostalCode().toString());
+    assertThat(hotelEntity.getAddress()).isEqualTo(state.getAddress().toString());
+    assertThat(hotelEntity.getId()).isEqualTo(HOTEL_ID);
+    assertThat(hotelEntity.getName()).isEqualTo(state.getName().toString());
+    assertThat(hotelEntity.getVersion()).isEqualTo(event.getVersion());
+    assertThat(hotelEntity.getState()).isEqualTo(state.getState().toString());
+  }
 }

@@ -3,14 +3,17 @@ package com.reservation.domain.model;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
+import com.hotel.core.domain.ddd.AggregateDomainEvent;
+import com.hotel.core.domain.ddd.AggregateFieldChange;
 import com.hotel.core.domain.ddd.DomainValidator;
 import com.hotel.core.domain.ddd.Metadata;
 import com.reservation.domain.error.InvalidReservationError;
-import com.reservation.domain.event.ReservationDomainEvent;
+import com.reservation.domain.event.ReservationState;
 import com.reservation.domain.id.reservation.GuestId;
 import com.reservation.domain.id.reservation.HotelRefId;
 import com.reservation.domain.id.reservation.ReservationDates;
@@ -57,21 +60,14 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
     this.metadata = metadata;
   }
 
-  /** Creates a reservation emitting {@link ReservationDomainEvent.ReservationCreatedEvent}. */
+  /** Creates a reservation emitting an aggregate creation event. */
   public static Reservation create(final ReservationId id, final HotelRefId hotelId,
       final Integer roomTypeId, final GuestId guestId, final ReservationDates dates,
       final ReservationStatus status, final Instant now, final String user) {
     final Reservation reservation = new Reservation(id, 0, hotelId, roomTypeId, guestId, dates,
         status, Metadata.create(now, user));
-    reservation.registerEvent(ReservationDomainEvent.ReservationCreatedEvent.builder()
-        .id(reservation.id().value())
-        .hotelId(reservation.hotelId().value())
-        .roomTypeId(reservation.roomTypeId())
-        .guestId(reservation.guest().value())
-        .start(reservation.dates().start())
-        .end(reservation.dates().end())
-        .status(reservation.status() == null ? null : reservation.status().value())
-        .build());
+    reservation.registerEvent(AggregateDomainEvent.created("Reservation", reservation.id().value().toString(),
+        now, user, reservation.version(), reservation.state()));
     return reservation;
   }
 
@@ -92,15 +88,15 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
     }
     final Reservation updated = new Reservation(this.id, this.version + 1, this.hotelId,
         newRoomTypeId, newGuestId, newDates, newStatus, this.metadata.update(now, user));
-    updated.registerEvent(ReservationDomainEvent.ReservationUpdatedEvent.builder()
-        .id(updated.id().value())
-        .hotelId(updated.hotelId().value())
-        .roomTypeId(updated.roomTypeId())
-        .guestId(updated.guest().value())
-        .start(updated.dates().start())
-        .end(updated.dates().end())
-        .status(updated.status() == null ? null : updated.status().value())
-        .build());
+    updated.registerEvent(AggregateDomainEvent.updated("Reservation", updated.id().value().toString(),
+        now, user, updated.version(), List.of(
+            AggregateFieldChange.of("roomTypeId", this.roomTypeId, updated.roomTypeId),
+            AggregateFieldChange.of("guestId", this.guestId.value(), updated.guestId.value()),
+            AggregateFieldChange.of("start", this.dates.start(), updated.dates.start()),
+            AggregateFieldChange.of("end", this.dates.end(), updated.dates.end()),
+            AggregateFieldChange.of("status", value(this.status), value(updated.status))
+        ).stream().filter(change -> !Objects.equals(change.oldValue(), change.newValue())).toList(),
+        updated.state()));
     return Optional.of(updated);
   }
 
@@ -109,11 +105,10 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
     if (this.metadata.isDeleted()) {
       return Optional.empty();
     }
-    final Reservation deleted = new Reservation(this.id, this.version, this.hotelId,
+    final Reservation deleted = new Reservation(this.id, this.version + 1, this.hotelId,
         this.roomTypeId, this.guestId, this.dates, this.status, this.metadata.update(now, user).delete(now, user));
-    deleted.registerEvent(ReservationDomainEvent.ReservationDeletedEvent.builder()
-        .id(deleted.id().value())
-        .build());
+    deleted.registerEvent(AggregateDomainEvent.deleted("Reservation", deleted.id().value().toString(),
+        now, user, deleted.version()));
     return Optional.of(deleted);
   }
 
@@ -152,5 +147,15 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
 
   public Metadata metadata() {
     return this.metadata;
+  }
+
+  private ReservationState state() {
+    return new ReservationState(this.id.value().toString(), this.hotelId.value().toString(),
+        this.roomTypeId, this.guestId.value().toString(), this.dates.start().toString(),
+        this.dates.end().toString(), value(this.status));
+  }
+
+  private static String value(final ReservationStatus status) {
+    return status == null ? null : status.value();
   }
 }

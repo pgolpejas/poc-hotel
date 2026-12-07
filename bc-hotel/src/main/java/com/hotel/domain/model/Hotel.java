@@ -3,13 +3,17 @@ package com.hotel.domain.model;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
+import com.hotel.core.domain.ddd.AggregateDomainEvent;
+import com.hotel.core.domain.ddd.AggregateFieldChange;
 import com.hotel.core.domain.ddd.DomainValidator;
 import com.hotel.core.domain.ddd.Metadata;
 import com.hotel.domain.error.InvalidHotelError;
-import com.hotel.domain.event.HotelDomainEvent;
+import com.hotel.domain.event.HotelState;
 import com.hotel.domain.id.hotel.Address;
 import com.hotel.domain.id.hotel.HotelId;
 import com.hotel.domain.id.hotel.HotelName;
@@ -47,19 +51,12 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
     this.metadata = metadata;
   }
 
-  /** Creates a brand new Hotel emitting {@link HotelDomainEvent.HotelCreatedEvent}. */
+  /** Creates a brand new Hotel emitting an aggregate creation event. */
   public static Hotel create(final HotelId id, final HotelName name, final Address address,
       final Instant now, final String user) {
     final Hotel hotel = new Hotel(id, HotelVersion.initial(), name, address, Metadata.create(now, user));
-    hotel.registerEvent(HotelDomainEvent.HotelCreatedEvent.builder()
-        .id(hotel.id().value())
-        .name(hotel.name().value())
-        .address(hotel.address().street())
-        .city(hotel.address().city())
-        .state(hotel.address().state())
-        .country(hotel.address().country())
-        .postalCode(hotel.address().postalCode())
-        .build());
+    hotel.registerEvent(AggregateDomainEvent.created("Hotel", hotel.id().value().toString(),
+        now, user, hotel.version().value(), hotel.state()));
     return hotel;
   }
 
@@ -87,15 +84,16 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
     }
     final Hotel updated = new Hotel(this.id, this.version.next(), newName, newAddress,
         this.metadata.update(now, user));
-    updated.registerEvent(HotelDomainEvent.HotelUpdatedEvent.builder()
-        .id(updated.id().value())
-        .name(updated.name().value())
-        .address(updated.address().street())
-        .city(updated.address().city())
-        .state(updated.address().state())
-        .country(updated.address().country())
-        .postalCode(updated.address().postalCode())
-        .build());
+    updated.registerEvent(AggregateDomainEvent.updated("Hotel", updated.id().value().toString(),
+        now, user, updated.version().value(), List.of(
+            AggregateFieldChange.of("name", this.name.value(), updated.name.value()),
+            AggregateFieldChange.of("address", this.address.street(), updated.address.street()),
+            AggregateFieldChange.of("city", this.address.city(), updated.address.city()),
+            AggregateFieldChange.of("state", this.address.state(), updated.address.state()),
+            AggregateFieldChange.of("country", this.address.country(), updated.address.country()),
+            AggregateFieldChange.of("postalCode", this.address.postalCode(), updated.address.postalCode())
+        ).stream().filter(change -> !Objects.equals(change.oldValue(), change.newValue())).toList(),
+        updated.state()));
     return Optional.of(updated);
   }
 
@@ -104,11 +102,10 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
     if (this.metadata.isDeleted()) {
       return Optional.empty();
     }
-    final Hotel deleted = new Hotel(this.id, this.version, this.name, this.address,
+    final Hotel deleted = new Hotel(this.id, this.version.next(), this.name, this.address,
         this.metadata.update(now, user).delete(now, user));
-    deleted.registerEvent(HotelDomainEvent.HotelDeletedEvent.builder()
-        .id(deleted.id().value())
-        .build());
+    deleted.registerEvent(AggregateDomainEvent.deleted("Hotel", deleted.id().value().toString(),
+        now, user, deleted.version().value()));
     return Optional.of(deleted);
   }
 
@@ -131,5 +128,10 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
 
   public Metadata metadata() {
     return this.metadata;
+  }
+
+  private HotelState state() {
+    return new HotelState(this.id.value().toString(), this.name.value(), this.address.street(),
+        this.address.city(), this.address.state(), this.address.country(), this.address.postalCode());
   }
 }

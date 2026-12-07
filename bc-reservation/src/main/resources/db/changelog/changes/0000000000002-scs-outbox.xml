@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+  <changeSet author="poc-hotel" id="0000000000002-scs-outbox">
+    <createTable tableName="SCS_OUTBOX">
+      <column name="ID" type="varchar(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_scs_outbox"/>
+      </column>
+      <column name="BINDING_NAME" type="varchar(256)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="CAPTURED_AT" type="timestamp">
+        <constraints nullable="false"/>
+      </column>
+      <column name="DESTINATION" type="varchar(256)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="HEADERS" type="text">
+        <constraints nullable="false"/>
+      </column>
+      <column name="PAYLOAD" type="bytea">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <createIndex tableName="SCS_OUTBOX" indexName="idx_scs_outbox_captured_at">
+      <column name="CAPTURED_AT"/>
+    </createIndex>
+    <dropTable tableName="outbox" cascadeConstraints="true"/>
+    <dropTable tableName="snapshot" cascadeConstraints="true"/>
+  </changeSet>
+</databaseChangeLog>
