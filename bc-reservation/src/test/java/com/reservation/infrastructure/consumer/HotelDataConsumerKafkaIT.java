@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.stream.function.StreamBridge;
+import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.jdbc.Sql;
 
@@ -65,6 +66,7 @@ class HotelDataConsumerKafkaIT extends BaseITTest {
 
     final Map<String, Object> headers = new HashMap<>();
     headers.put(EventHelper.EVENT_TYPE, "HotelCreated");
+    headers.put(KafkaHeaders.KEY, HOTEL_ID.toString());
     this.streamBridge.send("hotel-test-out-0",
         MessageBuilder.withPayload((Object) event).copyHeaders(headers).build());
 

@@ -80,11 +80,9 @@ spring:
       kafka:
         binder:
           defaultBrokerPort: 19092
-
           # Disabled because schemas are registered from maven plugin
           auto-create-topics: false # Disabling this seem to override the server settings and will auto create
           auto-add-partitions: false # I wonder if its cause this is set
-
           producer-properties:
             schema.registry.url: http://localhost:8081
 
@@ -121,6 +119,13 @@ spring:
             # This will use reflection to generate schemas from classes - used to validate current data set
             # against the schema registry for valid production
             schema.reflection: true
+
+        bindings:
+          hotel-test-out-0:
+            producer:
+              configuration:
+                auto.register.schemas: true
+                use.latest.version: false
 
       schema-registry-client:
         endpoint: http://localhost:8081

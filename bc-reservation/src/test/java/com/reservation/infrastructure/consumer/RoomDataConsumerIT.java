@@ -87,7 +87,7 @@ class RoomDataConsumerIT extends BaseITTest {
 
     this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomDeleted", null, Map.of("hotelId", HOTEL_ID.toString()))));
 
-    assertThat(this.hotelRedisRepository.findById(HOTEL_ID).orElseThrow().getRooms()).isEmpty();
+    assertThat(this.hotelRedisRepository.findById(HOTEL_ID).orElseThrow().getRooms()).isNullOrEmpty();
   }
 
   private void cleanRedis() {

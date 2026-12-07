@@ -65,8 +65,6 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final RoomTypeInventoryDto answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
-      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
-          "RoomTypeInventoryCreated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
 
     @Test
@@ -175,6 +173,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final RoomTypeInventoryDto answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryCreated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
 
     @Test
@@ -259,7 +259,7 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
     void when_roomTypeInventory_exists_should_update_it() {
       final UUID roomTypeInventoryId = UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828");
       final RoomTypeInventoryDto roomTypeInventoryDTO = new RoomTypeInventoryDto().id(roomTypeInventoryId)
-          .hotelId(UUID.randomUUID()).roomTypeId(4).roomTypeInventoryDate(LocalDate.now()).totalInventory(10)
+          .hotelId(UUID.randomUUID()).roomTypeId(4).roomTypeInventoryDate(LocalDate.now()).totalInventory(11)
           .totalReserved(1);
 
       final ResponseEntity<RoomTypeInventoryDto> response = RoomTypeInventoryControllerIT.this.restTemplate
