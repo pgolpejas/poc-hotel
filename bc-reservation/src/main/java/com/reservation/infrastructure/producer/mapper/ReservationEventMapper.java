@@ -19,7 +19,21 @@ import org.mapstruct.Mapper;
 @SuppressWarnings("java:S6204")
 public interface ReservationEventMapper {
 
-  ReservationSnapshot mapReservation(Reservation aggregate);
+  default ReservationSnapshot mapReservation(Reservation aggregate) {
+    if (aggregate == null) {
+      return null;
+    }
+    return ReservationSnapshot.newBuilder()
+        .setId(aggregate.id().value())
+        .setVersion(aggregate.version())
+        .setRoomTypeId(aggregate.roomTypeId())
+        .setHotelId(aggregate.hotelId().value())
+        .setGuestId(aggregate.guest().value())
+        .setStart(String.valueOf(aggregate.dates().start()))
+        .setEnd(String.valueOf(aggregate.dates().end()))
+        .setStatus(aggregate.status() == null ? null : aggregate.status().value())
+        .build();
+  }
 
   ReservationCreated mapReservationCreated(ReservationCreatedEvent event);
 

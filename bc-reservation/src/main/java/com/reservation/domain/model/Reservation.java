@@ -2,173 +2,155 @@ package com.reservation.domain.model;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDate;
-import java.util.UUID;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
-import com.hotel.core.domain.ddd.DomainError;
-import com.hotel.core.domain.utils.ValidationUtils;
-import com.reservation.domain.event.ReservationDomainEvent.ReservationCreatedEvent;
-import com.reservation.domain.event.ReservationDomainEvent.ReservationDeletedEvent;
-import com.reservation.domain.event.ReservationDomainEvent.ReservationUpdatedEvent;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import com.hotel.core.domain.ddd.DomainValidator;
+import com.hotel.core.domain.ddd.Metadata;
+import com.reservation.domain.error.InvalidReservationError;
+import com.reservation.domain.event.ReservationDomainEvent;
+import com.reservation.domain.id.reservation.GuestId;
+import com.reservation.domain.id.reservation.HotelRefId;
+import com.reservation.domain.id.reservation.ReservationDates;
+import com.reservation.domain.id.reservation.ReservationId;
+import com.reservation.domain.id.reservation.ReservationStatus;
 
-@Getter
-@EqualsAndHashCode(callSuper = false)
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
-@SuppressWarnings({"java:S107"})
-public class Reservation extends AggregateRoot implements Serializable {
+/**
+ * Immutable Reservation aggregate (snapshot pattern). Transitions returning
+ * {@link Optional#empty()} are no-ops and emit no event.
+ */
+public final class Reservation extends AggregateRoot<ReservationId> implements Serializable {
 
   @Serial
   private static final long serialVersionUID = 7619183896070437504L;
 
-  private ReservationId id;
+  private final ReservationId id;
+  private final int version;
+  private final HotelRefId hotelId;
+  private final Integer roomTypeId;
+  private final GuestId guestId;
+  private final ReservationDates dates;
+  private final ReservationStatus status;
+  private final Metadata metadata;
 
-  private int version;
-
-  @NotNull
-  private Integer roomTypeId;
-
-  private HotelId hotelId;
-
-  private GuestId guestId;
-
-  @NotNull
-  private LocalDate start;
-
-  @NotNull
-  private LocalDate end;
-
-  @Size(max = 20)
-  private String status;
-
-  @Builder
-  public Reservation(@NotNull final UUID id,
-      final int version,
-      @NotNull final Integer roomTypeId,
-      @NotNull final UUID hotelId,
-      @NotNull final UUID guestId,
-      @NotNull final LocalDate start,
-      @NotNull final LocalDate end,
-      @Size(max = 20) final String status) {
-
-    this.id = new ReservationId(id);
+  private Reservation(final ReservationId id, final int version, final HotelRefId hotelId,
+      final Integer roomTypeId, final GuestId guestId, final ReservationDates dates,
+      final ReservationStatus status, final Metadata metadata) {
+    DomainValidator.aggregate(InvalidReservationError::new)
+        .notNull("id", id)
+        .nonNegative("version", version)
+        .notNull("hotelId", hotelId)
+        .notNull("roomTypeId", roomTypeId)
+        .notNull("guestId", guestId)
+        .notNull("dates", dates)
+        .notNull("metadata", metadata)
+        .validate();
+    this.id = id;
     this.version = version;
+    this.hotelId = hotelId;
     this.roomTypeId = roomTypeId;
-    this.hotelId = new HotelId(hotelId);
-    this.guestId = new GuestId(guestId);
-    this.start = start;
-    this.end = end;
+    this.guestId = guestId;
+    this.dates = dates;
     this.status = status;
-
-    // Common validations for all actions on the aggregate
-    commonValidations(this);
+    this.metadata = metadata;
   }
 
-  public static Reservation create(final Reservation reservation) {
-
-    // Common domain validations to this action (include db validations)
-    commonValidations(reservation);
-
-    final Reservation newAggregate = Reservation.builder()
-        .id(reservation.id())
-        .hotelId(reservation.hotelId())
+  /** Creates a reservation emitting {@link ReservationDomainEvent.ReservationCreatedEvent}. */
+  public static Reservation create(final ReservationId id, final HotelRefId hotelId,
+      final Integer roomTypeId, final GuestId guestId, final ReservationDates dates,
+      final ReservationStatus status, final Instant now, final String user) {
+    final Reservation reservation = new Reservation(id, 0, hotelId, roomTypeId, guestId, dates,
+        status, Metadata.create(now, user));
+    reservation.registerEvent(ReservationDomainEvent.ReservationCreatedEvent.builder()
+        .id(reservation.id().value())
+        .hotelId(reservation.hotelId().value())
         .roomTypeId(reservation.roomTypeId())
-        .guestId(reservation.guestId())
-        .start(reservation.start())
-        .end(reservation.end())
-        .status(reservation.status())
-        .build();
-
-    newAggregate.registerEvent(
-        ReservationCreatedEvent.builder()
-            .id(newAggregate.id())
-            .roomTypeId(newAggregate.getRoomTypeId())
-            .hotelId(newAggregate.hotelId())
-            .guestId(newAggregate.guestId())
-            .roomTypeId(newAggregate.getRoomTypeId())
-            .start(newAggregate.start())
-            .end(newAggregate.end())
-            .status(newAggregate.getStatus())
-            .build());
-
-    return newAggregate;
-  }
-
-  public void delete() {
-    this.registerEvent(ReservationDeletedEvent.builder()
-        .id(this.id())
+        .guestId(reservation.guest().value())
+        .start(reservation.dates().start())
+        .end(reservation.dates().end())
+        .status(reservation.status() == null ? null : reservation.status().value())
         .build());
+    return reservation;
   }
 
-  public void update(final Reservation reservation) {
-    this.hotelId = new HotelId(reservation.hotelId());
-    this.guestId = new GuestId(reservation.guestId());
-    this.roomTypeId = reservation.roomTypeId();
-    this.start = reservation.start();
-    this.end = reservation.end();
-    this.status = reservation.status();
-
-    this.registerEvent(
-        ReservationUpdatedEvent.builder()
-            .id(this.id())
-            .roomTypeId(this.getRoomTypeId())
-            .hotelId(this.hotelId())
-            .guestId(this.guestId())
-            .roomTypeId(this.getRoomTypeId())
-            .start(this.start())
-            .end(this.end())
-            .status(this.getStatus())
-            .build());
+  /** Rebuilds a persisted reservation without emitting events. */
+  public static Reservation restore(final ReservationId id, final int version,
+      final HotelRefId hotelId, final Integer roomTypeId, final GuestId guestId,
+      final ReservationDates dates, final ReservationStatus status, final Metadata metadata) {
+    return new Reservation(id, version, hotelId, roomTypeId, guestId, dates, status, metadata);
   }
 
-  private static void commonValidations(final Reservation reservation) {
-    ValidationUtils.notNull(reservation.start(), "start can not be null");
-    ValidationUtils.notNull(reservation.end(), "end can not be null");
-    ValidationUtils.maxSize(reservation.status(), 20, "status can not be greater than 20 characters");
-
-    if (reservation.start().isAfter(reservation.end())) {
-      throw new DomainError("Start date: %s cannot be later than end date: %s", reservation.start(), reservation.end());
+  /** Replaces the reservation data; a no-op returns empty and emits no event. */
+  public Optional<Reservation> update(final Integer newRoomTypeId, final GuestId newGuestId,
+      final ReservationDates newDates, final ReservationStatus newStatus, final Instant now,
+      final String user) {
+    if (Objects.equals(this.roomTypeId, newRoomTypeId) && Objects.equals(this.guestId, newGuestId)
+        && Objects.equals(this.dates, newDates) && Objects.equals(this.status, newStatus)) {
+      return Optional.empty();
     }
+    final Reservation updated = new Reservation(this.id, this.version + 1, this.hotelId,
+        newRoomTypeId, newGuestId, newDates, newStatus, this.metadata.update(now, user));
+    updated.registerEvent(ReservationDomainEvent.ReservationUpdatedEvent.builder()
+        .id(updated.id().value())
+        .hotelId(updated.hotelId().value())
+        .roomTypeId(updated.roomTypeId())
+        .guestId(updated.guest().value())
+        .start(updated.dates().start())
+        .end(updated.dates().end())
+        .status(updated.status() == null ? null : updated.status().value())
+        .build());
+    return Optional.of(updated);
   }
 
-  public UUID id() {
-    return this.id.value();
+  /** Deletes the reservation (audited state, single Deleted event). */
+  public Optional<Reservation> delete(final Instant now, final String user) {
+    if (this.metadata.isDeleted()) {
+      return Optional.empty();
+    }
+    final Reservation deleted = new Reservation(this.id, this.version, this.hotelId,
+        this.roomTypeId, this.guestId, this.dates, this.status, this.metadata.update(now, user).delete(now, user));
+    deleted.registerEvent(ReservationDomainEvent.ReservationDeletedEvent.builder()
+        .id(deleted.id().value())
+        .build());
+    return Optional.of(deleted);
+  }
+
+  public boolean datesChanged(final ReservationDates other) {
+    return !this.dates.equals(other);
   }
 
   @Override
-  public String getAggregateId() {
-    return this.id.value().toString();
+  public ReservationId id() {
+    return this.id;
+  }
+
+  public int version() {
+    return this.version;
+  }
+
+  public HotelRefId hotelId() {
+    return this.hotelId;
   }
 
   public Integer roomTypeId() {
     return this.roomTypeId;
   }
 
-  public UUID hotelId() {
-    return this.hotelId.value();
+  public GuestId guest() {
+    return this.guestId;
   }
 
-  public UUID guestId() {
-    return this.guestId.value();
+  public ReservationDates dates() {
+    return this.dates;
   }
 
-  public LocalDate start() {
-    return this.start;
-  }
-
-  public LocalDate end() {
-    return this.end;
-  }
-
-  public String status() {
+  public ReservationStatus status() {
     return this.status;
   }
 
+  public Metadata metadata() {
+    return this.metadata;
+  }
 }

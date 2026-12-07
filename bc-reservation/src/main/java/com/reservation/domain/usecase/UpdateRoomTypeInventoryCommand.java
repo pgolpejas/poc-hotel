@@ -1,8 +1,8 @@
 package com.reservation.domain.usecase;
 
-import com.reservation.domain.model.RoomTypeInventory;
+import com.reservation.domain.model.RoomTypeInventoryCandidate;
 
 public interface UpdateRoomTypeInventoryCommand {
 
-	void updateRoomTypeInventory(RoomTypeInventory roomTypeInventory);
+  void updateRoomTypeInventory(RoomTypeInventoryCandidate candidate);
 }

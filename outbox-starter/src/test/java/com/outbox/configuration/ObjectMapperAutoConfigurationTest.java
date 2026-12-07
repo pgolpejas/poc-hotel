@@ -2,7 +2,7 @@ package com.outbox.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -51,7 +51,7 @@ class ObjectMapperAutoConfigurationTest {
           .run(context -> {
             final var mapper = context.getBean(tools.jackson.databind.ObjectMapper.class);
             final tools.jackson.databind.JsonNode node = mapper.readTree(
-                mapper.writeValueAsString(java.util.Map.of("when", LocalDateTime.of(2026, 12, 5, 10, 0))));
+                mapper.writeValueAsString(java.util.Map.of("when", Instant.parse("2026-12-05T10:00:00Z"))));
             assertThat(node.get("when").isTextual()).isTrue();
             assertThat(node.get("when").asText()).contains("2026-12-05T10:00");
           });

@@ -1,6 +1,7 @@
 package com.reservation.infrastructure.controller.mapper;
 
 import com.reservation.domain.model.RoomTypeInventory;
+import com.reservation.domain.model.RoomTypeInventoryCandidate;
 import com.reservation.openapi.model.RoomTypeInventoryDto;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -14,5 +15,5 @@ public interface RoomTypeInventoryMapper {
 
   RoomTypeInventoryDto mapToDTO(RoomTypeInventory aggregate);
 
-  RoomTypeInventory mapToAggregate(RoomTypeInventoryDto entity);
+  RoomTypeInventoryCandidate mapToCandidate(RoomTypeInventoryDto entity);
 }

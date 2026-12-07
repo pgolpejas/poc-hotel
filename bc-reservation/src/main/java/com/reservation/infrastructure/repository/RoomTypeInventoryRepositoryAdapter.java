@@ -29,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,25 +56,49 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
       RoomTypeInventoryEntity_.HOTEL_ID,
       RoomTypeInventoryEntity_.ROOM_TYPE_INVENTORY_DATE,
       RoomTypeInventoryEntity_.TOTAL_INVENTORY,
-      RoomTypeInventoryEntity_.TOTAL_RESERVED
+      RoomTypeInventoryEntity_.TOTAL_RESERVED,
+      RoomTypeInventoryEntity_.CREATED_AT,
+      RoomTypeInventoryEntity_.CREATED_BY,
+      RoomTypeInventoryEntity_.UPDATED_AT,
+      RoomTypeInventoryEntity_.UPDATED_BY
   };
 
   @Outbox
   @Override
+  @Transactional
   public void save(final RoomTypeInventory roomTypeInventory) {
-    this.roomTypeInventoryJpaRepository.save(this.roomTypeInventoryRepositoryMapper.mapToEntity(roomTypeInventory));
+    final Optional<RoomTypeInventoryEntity> existing =
+        this.roomTypeInventoryJpaRepository.findAggregateById(roomTypeInventory.id().value());
+    if (existing.isEmpty()) {
+      if (roomTypeInventory.version() != 0) {
+        throw new ObjectOptimisticLockingFailureException(
+            RoomTypeInventoryEntity.class, roomTypeInventory.id().value());
+      }
+      this.roomTypeInventoryJpaRepository.save(
+          this.roomTypeInventoryRepositoryMapper.mapToEntity(roomTypeInventory));
+      return;
+    }
+
+    final RoomTypeInventoryEntity entity = existing.get();
+    if (roomTypeInventory.version() != entity.getVersion() + 1) {
+      throw new ObjectOptimisticLockingFailureException(
+          RoomTypeInventoryEntity.class, roomTypeInventory.id().value());
+    }
+    this.roomTypeInventoryRepositoryMapper.updateEntity(roomTypeInventory, entity);
+    this.roomTypeInventoryJpaRepository.save(entity);
   }
 
   @Outbox
   @Override
+  @Transactional
   public void delete(final RoomTypeInventory roomTypeInventory) {
-    this.roomTypeInventoryJpaRepository.deleteByPK(roomTypeInventory.id());
+    this.roomTypeInventoryJpaRepository.deleteByPK(roomTypeInventory.id().value());
   }
 
   @Transactional
   @Override
   public Optional<RoomTypeInventory> findById(final UUID id) {
-    return this.roomTypeInventoryJpaRepository.findAggregateById(id);
+    return this.roomTypeInventoryJpaRepository.findAggregateById(id).map(this.roomTypeInventoryRepositoryMapper::mapToAggregate);
   }
 
   @Transactional
@@ -91,12 +116,14 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
   @Transactional
   @Override
   public Optional<RoomTypeInventory> findByUK(UUID hotelId, Integer roomTypeId, LocalDate roomTypeInventoryDate) {
-    return this.roomTypeInventoryJpaRepository.findByUK(hotelId, roomTypeId, roomTypeInventoryDate);
+    return this.roomTypeInventoryJpaRepository.findByUK(hotelId, roomTypeId, roomTypeInventoryDate)
+      .map(this.roomTypeInventoryRepositoryMapper::mapToAggregate);
   }
 
   @Override
   public List<RoomTypeInventory> findByReservationDates(UUID hotelId, Integer roomTypeId, LocalDate start, LocalDate end) {
-    return this.roomTypeInventoryJpaRepository.findByReservationDates(hotelId, roomTypeId, start, end);
+    return this.roomTypeInventoryJpaRepository.findByReservationDates(hotelId, roomTypeId, start, end).stream()
+      .map(this.roomTypeInventoryRepositoryMapper::mapToAggregate).toList();
   }
 
   @Override

@@ -1,9 +1,10 @@
 package com.hotel.infrastructure.repository.jpa;
 
 import java.util.Optional;
+
+import com.hotel.infrastructure.entity.RoomEntity;
 import java.util.UUID;
 
-import com.hotel.domain.model.Room;
 import com.hotel.infrastructure.entity.RoomEntity;
 import jakarta.persistence.LockModeType;
 import org.javers.spring.annotation.JaversSpringDataAuditable;
@@ -35,12 +36,12 @@ public interface RoomJpaRepository extends JpaRepository<RoomEntity, UUID> {
   boolean existsByUK(UUID hotelId, Integer roomTypeId, int floor, String roomNumber);
 
   @Query("""
-      select new com.hotel.domain.model.Room(r.id, r.version, r.roomTypeId, r.hotelId, r.name, r.floor, r.roomNumber, r.available)
+      select r
       from RoomEntity r
       where r.id = :id
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  Optional<Room> findAggregateById(UUID id);
+  Optional<RoomEntity> findAggregateById(UUID id);
 
   @Modifying
   @Query("delete from RoomEntity where id = :id")
@@ -55,5 +56,5 @@ public interface RoomJpaRepository extends JpaRepository<RoomEntity, UUID> {
         and r.roomNumber = :roomNumber
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  Optional<Room> findByUK(UUID hotelId, Integer roomTypeId, int floor, String roomNumber);
+  Optional<RoomEntity> findByUK(UUID hotelId, Integer roomTypeId, int floor, String roomNumber);
 }

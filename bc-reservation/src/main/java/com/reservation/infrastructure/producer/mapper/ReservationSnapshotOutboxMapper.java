@@ -3,7 +3,6 @@ package com.reservation.infrastructure.producer.mapper;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.hotel.core.domain.ddd.AggregateRoot;
 import com.hotel.core.domain.ddd.DomainEvent;
 import com.hotel.core.domain.utils.EventHelper;
 import com.outbox.data.OutboxKafkaMessage;
@@ -27,15 +26,16 @@ public class ReservationSnapshotOutboxMapper implements OutboxEntityMapper<Reser
     return new OutboxKafkaMessage(outboxEvent, buildHeaders(dataEvent));
   }
 
-  public Map<String, Object> buildHeaders(final AggregateRoot aggregateRoot) {
+  public Map<String, Object> buildHeaders(final com.reservation.domain.model.Reservation aggregateRoot) {
     final Map<String, Object> specificHeaders = new HashMap<>();
     specificHeaders.put(EventHelper.EVENT_DOMAIN_TYPE, getAction(aggregateRoot));
     specificHeaders.put(EventHelper.EVENT_TYPE, aggregateRoot.getClass().getSimpleName());
     return specificHeaders;
   }
 
-  private static String getAction(final AggregateRoot aggregateRoot) {
-    return aggregateRoot.domainEvents().stream().findFirst().map(DomainEvent::getActionType)
-        .orElse(aggregateRoot.getClass().getSimpleName() + "Unknown");
+  private static String getAction(final com.reservation.domain.model.Reservation aggregate) {
+    return aggregate.domainEvents().stream().findFirst()
+        .map(com.hotel.core.domain.ddd.DomainEvent::getActionType)
+        .orElse(aggregate.getClass().getSimpleName() + "Unknown");
   }
 }

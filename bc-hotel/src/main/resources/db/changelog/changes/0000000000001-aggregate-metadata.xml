@@ -1,0 +1,27 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+
+    <!-- Metadata audit columns for the DDD aggregates (snapshot pattern).
+         Nullable: existing rows keep created_at/created_by filled by backfill below. -->
+    <changeSet author="poc-hotel-ddd" id="0000000000001-01">
+        <addColumn tableName="hotel">
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(100)"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="updated_by" type="VARCHAR(100)"/>
+        </addColumn>
+        <addColumn tableName="room">
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(100)"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="updated_by" type="VARCHAR(100)"/>
+        </addColumn>
+        <sql dbms="postgresql">
+            UPDATE hotel SET created_at = now(), created_by = 'system' WHERE created_at IS NULL;
+            UPDATE room SET created_at = now(), created_by = 'system' WHERE created_at IS NULL;
+        </sql>
+    </changeSet>
+</databaseChangeLog>

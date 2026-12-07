@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.io.Serial;
+import java.time.Instant;
 import java.io.Serializable;
 import java.util.UUID;
 
@@ -58,4 +59,16 @@ public class HotelEntity implements Serializable {
     @Size(max = 100)
     @Column(name = "postal_code")
     private String postalCode;
+
+    @Column(name = "created_at")
+    private Instant createdAt;
+
+    @Column(name = "created_by")
+    private String createdBy;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @Column(name = "updated_by")
+    private String updatedBy;
 }

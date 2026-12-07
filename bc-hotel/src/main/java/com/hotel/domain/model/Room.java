@@ -2,169 +2,192 @@ package com.hotel.domain.model;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.UUID;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
-import com.hotel.core.domain.ddd.DomainError;
-import com.hotel.core.domain.utils.ValidationUtils;
+import com.hotel.core.domain.ddd.DomainValidator;
+import com.hotel.core.domain.ddd.Metadata;
+import com.hotel.domain.error.InvalidRoomError;
 import com.hotel.domain.event.RoomDomainEvent;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import com.hotel.domain.id.hotel.HotelId;
+import com.hotel.domain.id.room.RoomFloor;
+import com.hotel.domain.id.room.RoomId;
+import com.hotel.domain.id.room.RoomName;
+import com.hotel.domain.id.room.RoomNumber;
 
-@Getter
-@EqualsAndHashCode(callSuper = false)
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
-@SuppressWarnings({"java:S107"})
-public class Room extends AggregateRoot implements Serializable {
+/**
+ * Immutable Room aggregate (snapshot pattern). Carries the invariant of
+ * belonging to the parent Hotel through the typed {@link HotelId}.
+ *
+ * <p>Transitions returning {@link Optional#empty()} are real no-ops and emit
+ * no event.</p>
+ */
+public final class Room extends AggregateRoot<RoomId> implements Serializable {
 
   @Serial
-  private static final long serialVersionUID = 7611233896070437504L;
+  private static final long serialVersionUID = -7951604688458631729L;
 
-  private RoomId id;
+  private final RoomId id;
+  private final int version;
+  private final Integer roomTypeId;
+  private final HotelId hotelId;
+  private final RoomName name;
+  private final RoomFloor floor;
+  private final RoomNumber roomNumber;
+  private final boolean available;
+  private final Metadata metadata;
 
-  private int version;
-
-  @NotNull
-  private Integer roomTypeId;
-
-  private HotelId hotelId;
-
-  @Size(max = 100)
-  private String name;
-
-  private int floor;
-
-  @NotBlank
-  @Size(max = 5)
-  private String roomNumber;
-
-  private boolean available;
-
-  @Builder
-  public Room(@NotNull final UUID id,
-      final int version,
-      @NotNull final Integer roomTypeId,
-      @NotNull final UUID hotelId,
-      @Size(max = 100) final String name,
-      @NotNull final int floor,
-      @NotBlank @Size(max = 5) final String roomNumber,
-      final boolean available) {
-
-    this.id = new RoomId(id);
+  private Room(final RoomId id, final int version, final Integer roomTypeId, final HotelId hotelId,
+      final RoomName name, final RoomFloor floor, final RoomNumber roomNumber,
+      final boolean available, final Metadata metadata) {
+    DomainValidator.aggregate(InvalidRoomError::new)
+        .notNull("id", id)
+        .nonNegative("version", version)
+        .notNull("roomTypeId", roomTypeId)
+        .notNull("hotelId", hotelId)
+        .notNull("floor", floor)
+        .notNull("roomNumber", roomNumber)
+        .notNull("metadata", metadata)
+        .validate();
+    this.id = id;
     this.version = version;
     this.roomTypeId = roomTypeId;
-    this.hotelId = new HotelId(hotelId);
+    this.hotelId = hotelId;
     this.name = name;
     this.floor = floor;
     this.roomNumber = roomNumber;
     this.available = available;
-
-    commonValidations(this);
-
+    this.metadata = metadata;
   }
 
-  public static Room create(final Room room) {
-
-    // Common domain validations to this action (include db validations)
-    commonValidations(room);
-
-    final Room newAggregate = Room.builder()
-        .id(room.id())
-        .hotelId(room.hotelId())
+  /** Creates a brand new Room emitting {@link RoomDomainEvent.RoomCreatedEvent}. */
+  public static Room create(final RoomId id, final Integer roomTypeId, final HotelId hotelId,
+      final RoomName name, final RoomFloor floor, final RoomNumber roomNumber,
+      final boolean available, final java.time.Instant now, final String user) {
+    final Room room = new Room(id, 0, roomTypeId, hotelId, name, floor, roomNumber, available,
+        Metadata.create(now, user));
+    room.registerEvent(RoomDomainEvent.RoomCreatedEvent.builder()
+        .id(room.id().value())
         .roomTypeId(room.roomTypeId())
-        .name(room.name())
-        .floor(room.floor)
-        .roomNumber(room.roomNumber())
+        .hotelId(room.hotelId().value())
+        .name(room.name() == null ? null : room.name().value())
+        .floor(room.floor().value())
+        .roomNumber(room.roomNumber().value())
         .available(room.available())
-        .build();
-
-    newAggregate.registerEvent(
-        RoomDomainEvent.RoomCreatedEvent.builder()
-            .id(newAggregate.id())
-            .roomTypeId(newAggregate.getRoomTypeId())
-            .hotelId(newAggregate.hotelId())
-            .name(newAggregate.name())
-            .floor(newAggregate.floor())
-            .roomNumber(newAggregate.roomNumber())
-            .available(newAggregate.available())
-            .build());
-
-    return newAggregate;
-  }
-
-  private static void commonValidations(final Room room) {
-    ValidationUtils.notNull(room.roomNumber(), "roomNumber can not be null");
-    ValidationUtils.maxSize(room.roomNumber(), 5, "roomNumber can not be greater than 5 characters");
-    ValidationUtils.maxSize(room.name, 100, "name can not be greater than 100 characters");
-
-    if (room.floor() < -10) {
-      throw new DomainError("Total inventory can not be negative");
-    }
-  }
-
-  public void delete() {
-    this.registerEvent(RoomDomainEvent.RoomDeletedEvent.builder()
-        .id(this.id())
         .build());
+    return room;
   }
 
-  public void update(final Room room) {
-    this.name = room.name();
-    this.floor = room.floor();
-    this.roomNumber = room.roomNumber();
-    this.available = room.available();
-
-    commonValidations(this);
-
-    this.registerEvent(
-        RoomDomainEvent.RoomUpdatedEvent.builder()
-            .id(this.id())
-            .roomTypeId(this.getRoomTypeId())
-            .hotelId(this.hotelId())
-            .name(this.name())
-            .floor(this.floor())
-            .roomNumber(this.roomNumber())
-            .available(this.available())
-            .build());
+  /** Rebuilds a persisted Room without emitting events. */
+  public static Room restore(final RoomId id, final int version, final Integer roomTypeId,
+      final HotelId hotelId, final RoomName name, final RoomFloor floor,
+      final RoomNumber roomNumber, final boolean available, final Metadata metadata) {
+    return new Room(id, version, roomTypeId, hotelId, name, floor, roomNumber, available, metadata);
   }
 
-  public UUID id() {
-    return this.id.value();
+  /** Replaces the room data; a no-op returns empty and emits no event. */
+  public Optional<Room> update(final RoomName newName, final RoomFloor newFloor,
+      final RoomNumber newRoomNumber, final java.time.Instant now, final String user) {
+    if (Objects.equals(this.name, newName) && Objects.equals(this.floor, newFloor)
+        && Objects.equals(this.roomNumber, newRoomNumber)) {
+      return Optional.empty();
+    }
+    DomainValidator.aggregate(InvalidRoomError::new)
+        .isTrue("Only the floor can not be updated alone without other data",
+            !Objects.equals(this.name, newName) || !Objects.equals(this.roomNumber, newRoomNumber))
+        .validate();
+    final Room updated = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId, newName,
+        newFloor, newRoomNumber, this.available, this.metadata.update(now, user));
+    updated.registerEvent(RoomDomainEvent.RoomUpdatedEvent.builder()
+        .id(updated.id().value())
+        .roomTypeId(updated.roomTypeId())
+        .hotelId(updated.hotelId().value())
+        .name(updated.name() == null ? null : updated.name().value())
+        .floor(updated.floor().value())
+        .roomNumber(updated.roomNumber().value())
+        .available(updated.available())
+        .build());
+    return Optional.of(updated);
+  }
+
+  /** Marks the room as unavailable; no-op if already unavailable. */
+  public Optional<Room> markUnavailable(final java.time.Instant now, final String user) {
+    return setAvailability(false, now, user);
+  }
+
+  /** Marks the room as available; no-op if already available. */
+  public Optional<Room> markAvailable(final java.time.Instant now, final String user) {
+    return setAvailability(true, now, user);
+  }
+
+  private Optional<Room> setAvailability(final boolean newAvailable, final java.time.Instant now,
+      final String user) {
+    if (this.available == newAvailable) {
+      return Optional.empty();
+    }
+    final Room updated = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId,
+        this.name, this.floor, this.roomNumber, newAvailable, this.metadata.update(now, user));
+    updated.registerEvent(RoomDomainEvent.RoomUpdatedEvent.builder()
+        .id(updated.id().value())
+        .roomTypeId(updated.roomTypeId())
+        .hotelId(updated.hotelId().value())
+        .name(updated.name() == null ? null : updated.name().value())
+        .floor(updated.floor().value())
+        .roomNumber(updated.roomNumber().value())
+        .available(updated.available())
+        .build());
+    return Optional.of(updated);
+  }
+
+  /** Deletes the room (audited state, single {@link RoomDomainEvent.RoomDeletedEvent}). */
+  public Optional<Room> delete(final java.time.Instant now, final String user) {
+    if (this.metadata.isDeleted()) {
+      return Optional.empty();
+    }
+    final Room deleted = new Room(this.id, this.version, this.roomTypeId, this.hotelId, this.name,
+        this.floor, this.roomNumber, this.available, this.metadata.update(now, user).delete(now, user));
+    deleted.registerEvent(RoomDomainEvent.RoomDeletedEvent.builder()
+        .id(deleted.id().value())
+        .build());
+    return Optional.of(deleted);
   }
 
   @Override
-  public String getAggregateId() {
-    return this.id.value().toString();
+  public RoomId id() {
+    return this.id;
+  }
+
+  public int version() {
+    return this.version;
   }
 
   public Integer roomTypeId() {
     return this.roomTypeId;
   }
 
-  public UUID hotelId() {
-    return this.hotelId.value();
+  public HotelId hotelId() {
+    return this.hotelId;
   }
 
-  public String name() {
+  public RoomName name() {
     return this.name;
   }
 
-  public String roomNumber() {
-    return this.roomNumber;
+  public RoomFloor floor() {
+    return this.floor;
   }
 
-  public int floor() {
-    return this.floor;
+  public RoomNumber roomNumber() {
+    return this.roomNumber;
   }
 
   public boolean available() {
     return this.available;
   }
 
+  public Metadata metadata() {
+    return this.metadata;
+  }
 }

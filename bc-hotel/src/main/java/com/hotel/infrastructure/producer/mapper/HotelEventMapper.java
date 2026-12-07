@@ -17,7 +17,21 @@ import java.util.UUID;
 @SuppressWarnings("java:S6204")
 public interface HotelEventMapper {
 
-    HotelSnapshot mapHotel(Hotel aggregate);
+    default HotelSnapshot mapHotel(Hotel aggregate) {
+        if (aggregate == null) {
+            return null;
+        }
+        return HotelSnapshot.newBuilder()
+            .setId(aggregate.id().value())
+            .setVersion(aggregate.version().value())
+            .setName(aggregate.name().value())
+            .setAddress(aggregate.address().street())
+            .setCity(aggregate.address().city())
+            .setState(aggregate.address().state())
+            .setCountry(aggregate.address().country())
+            .setPostalCode(aggregate.address().postalCode())
+            .build();
+    }
 
     HotelCreated mapHotelCreated(HotelCreatedEvent event);
 

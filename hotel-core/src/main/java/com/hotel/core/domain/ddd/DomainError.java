@@ -2,6 +2,7 @@ package com.hotel.core.domain.ddd;
 
 import java.io.Serial;
 
+/** Base class for every domain-level error. */
 public class DomainError extends RuntimeException {
 
   @Serial
@@ -11,7 +12,7 @@ public class DomainError extends RuntimeException {
     super(message);
   }
 
-  public DomainError(final String message, Object ...arguments) {
-    super(String.format(message, arguments));
+  public DomainError(final String message, final Throwable cause) {
+    super(message, cause);
   }
 }

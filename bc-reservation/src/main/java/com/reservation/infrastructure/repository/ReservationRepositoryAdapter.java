@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,25 +55,47 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
       ReservationEntity_.HOTEL_ID,
       ReservationEntity_.GUEST_ID,
       ReservationEntity_.START,
-      ReservationEntity_.END
+      ReservationEntity_.END,
+      ReservationEntity_.STATUS,
+      ReservationEntity_.CREATED_AT,
+      ReservationEntity_.CREATED_BY,
+      ReservationEntity_.UPDATED_AT,
+      ReservationEntity_.UPDATED_BY
   };
 
   @Outbox
   @Override
+  @Transactional
   public void save(final Reservation reservation) {
-    this.reservationJpaRepository.save(this.reservationRepositoryMapper.mapToEntity(reservation));
+    final Optional<ReservationEntity> existing =
+        this.reservationJpaRepository.findAggregateById(reservation.id().value());
+    if (existing.isEmpty()) {
+      if (reservation.version() != 0) {
+        throw new ObjectOptimisticLockingFailureException(ReservationEntity.class, reservation.id().value());
+      }
+      this.reservationJpaRepository.save(this.reservationRepositoryMapper.mapToEntity(reservation));
+      return;
+    }
+
+    final ReservationEntity entity = existing.get();
+    if (reservation.version() != entity.getVersion() + 1) {
+      throw new ObjectOptimisticLockingFailureException(ReservationEntity.class, reservation.id().value());
+    }
+    this.reservationRepositoryMapper.updateEntity(reservation, entity);
+    this.reservationJpaRepository.save(entity);
   }
 
   @Outbox
   @Override
+  @Transactional
   public void delete(final Reservation reservation) {
-    this.reservationJpaRepository.deleteByPK(reservation.id());
+    this.reservationJpaRepository.deleteByPK(reservation.id().value());
   }
 
   @Transactional
   @Override
   public Optional<Reservation> findById(final UUID id) {
-    return this.reservationJpaRepository.findAggregateById(id);
+    return this.reservationJpaRepository.findAggregateById(id).map(this.reservationRepositoryMapper::mapToAggregate);
   }
 
   @Transactional

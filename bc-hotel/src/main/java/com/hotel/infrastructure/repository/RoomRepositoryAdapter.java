@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,25 +56,46 @@ public class RoomRepositoryAdapter implements RoomRepository {
             RoomEntity_.NAME,
             RoomEntity_.FLOOR,
             RoomEntity_.ROOM_NUMBER,
-            RoomEntity_.AVAILABLE
+            RoomEntity_.AVAILABLE,
+            RoomEntity_.CREATED_AT,
+            RoomEntity_.CREATED_BY,
+            RoomEntity_.UPDATED_AT,
+            RoomEntity_.UPDATED_BY
     };
 
     @Outbox
     @Override
+    @Transactional
     public void save(final Room room) {
-        this.roomJpaRepository.save(this.roomRepositoryMapper.mapToEntity(room));
+        final Optional<RoomEntity> existing = this.roomJpaRepository.findAggregateById(room.id().value());
+        if (existing.isEmpty()) {
+            if (room.version() != 0) {
+                throw new ObjectOptimisticLockingFailureException(RoomEntity.class, room.id().value());
+            }
+            this.roomJpaRepository.save(this.roomRepositoryMapper.mapToEntity(room));
+            return;
+        }
+
+        final RoomEntity entity = existing.get();
+        if (room.version() != entity.getVersion() + 1) {
+            throw new ObjectOptimisticLockingFailureException(RoomEntity.class, room.id().value());
+        }
+        // Keep JPA's @Version value managed by the provider while copying domain state.
+        this.roomRepositoryMapper.updateEntity(room, entity);
+        this.roomJpaRepository.save(entity);
     }
 
     @Outbox
     @Override
+    @Transactional
     public void delete(final Room room) {
-        this.roomJpaRepository.deleteByPK(room.id());
+        this.roomJpaRepository.deleteByPK(room.id().value());
     }
 
     @Transactional
     @Override
     public Optional<Room> findById(final UUID id) {
-        return this.roomJpaRepository.findAggregateById(id);
+        return this.roomJpaRepository.findAggregateById(id).map(this.roomRepositoryMapper::mapToAggregate);
     }
 
     @Transactional
@@ -91,7 +113,7 @@ public class RoomRepositoryAdapter implements RoomRepository {
     @Transactional
     @Override
     public Optional<Room> findByUK(UUID hotelId, Integer roomTypeId, final int floor, final String roomNumber) {
-        return this.roomJpaRepository.findByUK(hotelId, roomTypeId, floor, roomNumber);
+        return this.roomJpaRepository.findByUK(hotelId, roomTypeId, floor, roomNumber).map(this.roomRepositoryMapper::mapToAggregate);
     }
 
     @Override

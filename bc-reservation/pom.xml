@@ -14,7 +14,7 @@
     <description>This API exposes endpoints to hotel reservation</description>
 
     <properties>
-        <pitest.skip>true</pitest.skip>
+        <pitest.skip>false</pitest.skip>
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
 
         <openapi-generator.version>7.27.0</openapi-generator.version>
@@ -244,10 +244,10 @@
                                 </configOptions>
                             </configOptions>
                             <typeMappings>
-                                <typeMapping>OffsetDateTime=LocalDateTime</typeMapping>
+                                <typeMapping>OffsetDateTime=Instant</typeMapping>
                             </typeMappings>
                             <importMappings>
-                                <importMapping>java.time.OffsetDateTime=java.time.LocalDateTime</importMapping>
+                                <importMapping>java.time.OffsetDateTime=java.time.Instant</importMapping>
                             </importMappings>
                         </configuration>
                     </execution>

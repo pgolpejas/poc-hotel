@@ -1,11 +1,10 @@
 package com.hotel.domain.usecase;
 
-import com.hotel.domain.model.Room;
-import jakarta.validation.Valid;
+import com.hotel.domain.model.RoomCandidate;
 import org.springframework.validation.annotation.Validated;
 
 @Validated
 public interface UpdateRoomCommand {
 
-  void updateRoom(@Valid Room room);
+  void updateRoom(RoomCandidate candidate);
 }

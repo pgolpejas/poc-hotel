@@ -4,6 +4,9 @@ import java.util.Optional;
 
 import com.hotel.domain.exception.HotelNotFoundException;
 import com.hotel.domain.model.Hotel;
+import com.hotel.domain.model.HotelCandidate;
+import com.hotel.domain.id.hotel.Address;
+import com.hotel.domain.id.hotel.HotelName;
 import com.hotel.domain.repository.HotelRepository;
 import com.hotel.domain.usecase.UpdateHotelCommand;
 import lombok.RequiredArgsConstructor;
@@ -18,16 +21,20 @@ public class UpdateHotelCommandHandler implements UpdateHotelCommand {
 
   @Transactional
   @Override
-  public void updateHotel(final Hotel hotel) {
+  public void updateHotel(final HotelCandidate candidate) {
 
-    final Optional<Hotel> optionalHotel = this.hotelRepository.findById(hotel.id());
+    final Optional<Hotel> optionalHotel = this.hotelRepository.findById(candidate.hotelId().value());
 
     if (optionalHotel.isEmpty()) {
-      throw new HotelNotFoundException("Hotel with id %s not found", hotel.id().toString());
-    } else {
-      final Hotel aggregate = optionalHotel.get();
-      aggregate.update(hotel);
-      this.hotelRepository.save(aggregate);
+      throw new HotelNotFoundException("Hotel with id %s not found", candidate.id().toString());
     }
+    final Hotel aggregate = optionalHotel.get();
+
+    aggregate.update(
+        new HotelName(candidate.name()),
+        new Address(candidate.address(), candidate.city(), candidate.state(), candidate.country(),
+            candidate.postalCode()),
+        java.time.Instant.now(), "system")
+        .ifPresent(this.hotelRepository::save);
   }
 }

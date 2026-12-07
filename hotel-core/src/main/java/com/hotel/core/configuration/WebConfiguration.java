@@ -11,7 +11,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class WebConfiguration implements WebMvcConfigurer {
 
     /**
-     * Jackson 3 serialises LocalDateTime as ISO-8601 strings by default.
+     * Jackson 3 serialises temporal values as ISO-8601 strings by default.
      * Pretty printing is the only customisation kept.
      */
     @Bean

@@ -1,6 +1,7 @@
 package com.hotel.infrastructure.controller.mapper;
 
 import com.hotel.domain.model.Room;
+import com.hotel.domain.model.RoomCandidate;
 import com.hotel.openapi.model.RoomDto;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -14,5 +15,5 @@ public interface RoomMapper {
 
   RoomDto mapToDTO(Room aggregate);
 
-  Room mapToAggregate(RoomDto entity);
+  RoomCandidate mapToCandidate(RoomDto entity);
 }

@@ -2,7 +2,7 @@ package com.hotel.infrastructure.serialization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 import tools.jackson.databind.JsonNode;
@@ -20,11 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 class JacksonDateSerializationIT extends BaseITTest {
 
-  private static final LocalDateTime WHEN = LocalDateTime.of(2026, 12, 5, 10, 0);
+  private static final Instant WHEN = Instant.parse("2026-12-05T10:00:00Z");
 
   @Nested
-  @DisplayName("when serializing a LocalDateTime with the context mapper")
-  class WhenSerializingLocalDateTime {
+  @DisplayName("when serializing an Instant with the context mapper")
+  class WhenSerializingInstant {
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -35,13 +35,13 @@ class JacksonDateSerializationIT extends BaseITTest {
       final JsonNode node = this.objectMapper.readTree(json);
 
       assertThat(node.get("when").isTextual()).isTrue();
-      assertThat(node.get("when").asText()).isEqualTo("2026-12-05T10:00:00");
+      assertThat(node.get("when").asText()).isEqualTo("2026-12-05T10:00:00Z");
     }
 
     @Test
     void when_serialize_expect_no_epoch_timestamps() throws Exception {
       final String json = this.objectMapper.writeValueAsString(Map.of("when", WHEN));
-      assertThat(json).doesNotContain("2026-12-05T09:00:00Z").doesNotContain(":1764");
+      assertThat(json).doesNotContain(":1764");
     }
   }
 }

@@ -2,174 +2,134 @@ package com.hotel.domain.model;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.UUID;
+import java.time.Instant;
+import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
-import com.hotel.core.domain.utils.ValidationUtils;
+import com.hotel.core.domain.ddd.DomainValidator;
+import com.hotel.core.domain.ddd.Metadata;
+import com.hotel.domain.error.InvalidHotelError;
 import com.hotel.domain.event.HotelDomainEvent;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import com.hotel.domain.id.hotel.Address;
+import com.hotel.domain.id.hotel.HotelId;
+import com.hotel.domain.id.hotel.HotelName;
+import com.hotel.domain.id.hotel.HotelVersion;
 
-@Getter
-@EqualsAndHashCode(callSuper = false)
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
-@SuppressWarnings({"java:S107"})
-public class Hotel extends AggregateRoot implements Serializable {
+/**
+ * Immutable Hotel aggregate following the snapshot pattern:
+ * {@code create}/{@code restore} factories and optional transitions emitting a
+ * single domain event per real state change (no-op transitions emit nothing).
+ */
+public final class Hotel extends AggregateRoot<HotelId> implements Serializable {
 
   @Serial
   private static final long serialVersionUID = 7619183896070437504L;
 
-  private HotelId id;
+  private final HotelId id;
+  private final HotelVersion version;
+  private final HotelName name;
+  private final Address address;
+  private final Metadata metadata;
 
-  private int version;
-
-  @NotBlank
-  @Size(max = 100)
-  private String name;
-
-  @NotBlank
-  @Size(max = 200)
-  private String address;
-
-  @NotBlank
-  @Size(max = 100)
-  private String city;
-
-  @NotBlank
-  @Size(max = 100)
-  private String state;
-
-  @NotBlank
-  @Size(max = 100)
-  private String country;
-
-  @NotBlank
-  @Size(max = 10)
-  private String postalCode;
-
-  @Builder
-  public Hotel(@NotNull final UUID id,
-      final int version,
-      @NotBlank @Size(max = 100) final String name,
-      @NotBlank @Size(max = 200) final String address,
-      @NotBlank @Size(max = 100) final String city,
-      @NotBlank @Size(max = 100) final String state,
-      @NotBlank @Size(max = 100) final String country,
-      @NotBlank @Size(max = 10) final String postalCode) {
-
-    this.id = new HotelId(id);
+  private Hotel(final HotelId id, final HotelVersion version, final HotelName name,
+      final Address address, final Metadata metadata) {
+    DomainValidator.aggregate(InvalidHotelError::new)
+        .notNull("id", id)
+        .notNull("version", version)
+        .notNull("name", name)
+        .notNull("address", address)
+        .notNull("metadata", metadata)
+        .validate();
+    this.id = id;
     this.version = version;
     this.name = name;
     this.address = address;
-    this.city = city;
-    this.state = state;
-    this.country = country;
-    this.postalCode = postalCode;
-
-    // Common validations for all actions on the aggregate
-    commonValidations(this);
+    this.metadata = metadata;
   }
 
-  private static void commonValidations(final Hotel hotel) {
-    ValidationUtils.maxSize(hotel.name(), 100, "name can not be greater than 100 characters");
-    ValidationUtils.maxSize(hotel.address(), 200, "address can not be greater than 200 characters");
-    ValidationUtils.maxSize(hotel.city(), 100, "city can not be greater than 100 characters");
-    ValidationUtils.maxSize(hotel.state(), 100, "state can not be greater than 100 characters");
-    ValidationUtils.maxSize(hotel.country(), 100, "country can not be greater than 100 characters");
-    ValidationUtils.maxSize(hotel.postalCode(), 10, "postalCode can not be greater than 10 characters");
-  }
-
-  public static Hotel create(final Hotel hotel) {
-
-    final Hotel newAggregate = Hotel.builder()
-        .id(hotel.id())
-        .name(hotel.name())
-        .address(hotel.address())
-        .city(hotel.city())
-        .state(hotel.state())
-        .country(hotel.country())
-        .postalCode(hotel.postalCode())
-        .build();
-
-    newAggregate.registerEvent(
-        HotelDomainEvent.HotelCreatedEvent.builder()
-            .id(newAggregate.id())
-            .name(newAggregate.name())
-            .address(newAggregate.address())
-            .city(newAggregate.city())
-            .state(newAggregate.state())
-            .country(newAggregate.country())
-            .postalCode(newAggregate.postalCode())
-            .build());
-
-    return newAggregate;
-  }
-
-  public void delete() {
-    this.registerEvent(HotelDomainEvent.HotelDeletedEvent.builder()
-        .id(this.id())
+  /** Creates a brand new Hotel emitting {@link HotelDomainEvent.HotelCreatedEvent}. */
+  public static Hotel create(final HotelId id, final HotelName name, final Address address,
+      final Instant now, final String user) {
+    final Hotel hotel = new Hotel(id, HotelVersion.initial(), name, address, Metadata.create(now, user));
+    hotel.registerEvent(HotelDomainEvent.HotelCreatedEvent.builder()
+        .id(hotel.id().value())
+        .name(hotel.name().value())
+        .address(hotel.address().street())
+        .city(hotel.address().city())
+        .state(hotel.address().state())
+        .country(hotel.address().country())
+        .postalCode(hotel.address().postalCode())
         .build());
+    return hotel;
   }
 
-  public void update(final Hotel hotel) {
-    this.name = hotel.name();
-    this.address = hotel.address();
-    this.city = hotel.city();
-    this.state = hotel.state();
-    this.country = hotel.country();
-    this.postalCode = hotel.postalCode();
-
-    commonValidations(this);
-
-    this.registerEvent(
-        HotelDomainEvent.HotelUpdatedEvent.builder()
-            .id(this.id())
-            .name(this.name())
-            .address(this.address())
-            .city(this.city())
-            .state(this.state())
-            .country(this.country())
-            .postalCode(this.postalCode())
-            .build());
+  /** Rebuilds a persisted aggregate without emitting any event. */
+  public static Hotel restore(final HotelId id, final HotelVersion version, final HotelName name,
+      final Address address, final Metadata metadata) {
+    return new Hotel(id, version, name, address, metadata);
   }
 
-  public UUID id() {
-    return this.id.value();
+  /** Renames the hotel; a no-op rename returns empty and emits no event. */
+  public Optional<Hotel> rename(final HotelName newName, final Instant now, final String user) {
+    return this.update(newName, this.address, now, user);
+  }
+
+  /** Updates the address; same equal value returns empty and emits no event. */
+  public Optional<Hotel> updateAddress(final Address newAddress, final Instant now, final String user) {
+    return this.update(this.name, newAddress, now, user);
+  }
+
+  /** Updates hotel details as one aggregate transition and one version increment. */
+  public Optional<Hotel> update(final HotelName newName, final Address newAddress, final Instant now,
+      final String user) {
+    if (this.name.equals(newName) && this.address.equals(newAddress)) {
+      return Optional.empty();
+    }
+    final Hotel updated = new Hotel(this.id, this.version.next(), newName, newAddress,
+        this.metadata.update(now, user));
+    updated.registerEvent(HotelDomainEvent.HotelUpdatedEvent.builder()
+        .id(updated.id().value())
+        .name(updated.name().value())
+        .address(updated.address().street())
+        .city(updated.address().city())
+        .state(updated.address().state())
+        .country(updated.address().country())
+        .postalCode(updated.address().postalCode())
+        .build());
+    return Optional.of(updated);
+  }
+
+  /** Deletes the hotel (audited state, not a physical event emission). */
+  public Optional<Hotel> delete(final Instant now, final String user) {
+    if (this.metadata.isDeleted()) {
+      return Optional.empty();
+    }
+    final Hotel deleted = new Hotel(this.id, this.version, this.name, this.address,
+        this.metadata.update(now, user).delete(now, user));
+    deleted.registerEvent(HotelDomainEvent.HotelDeletedEvent.builder()
+        .id(deleted.id().value())
+        .build());
+    return Optional.of(deleted);
   }
 
   @Override
-  public String getAggregateId() {
-    return this.id.value().toString();
+  public HotelId id() {
+    return this.id;
   }
 
-  public String name() {
+  public HotelVersion version() {
+    return this.version;
+  }
+
+  public HotelName name() {
     return this.name;
   }
 
-  public String address() {
+  public Address address() {
     return this.address;
   }
 
-  public String city() {
-    return this.city;
+  public Metadata metadata() {
+    return this.metadata;
   }
-
-  public String state() {
-    return this.state;
-  }
-
-  public String country() {
-    return this.country;
-  }
-
-  public String postalCode() {
-    return this.postalCode;
-  }
-
 }

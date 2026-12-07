@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.reservation.domain.model.RoomTypeInventory;
 import com.reservation.infrastructure.repository.entity.RoomTypeInventoryEntity;
 import jakarta.persistence.LockModeType;
 import org.javers.spring.annotation.JaversSpringDataAuditable;
@@ -36,52 +35,34 @@ public interface RoomTypeInventoryJpaRepository extends JpaRepository<RoomTypeIn
   boolean existsByUK(UUID hotelId, Integer roomTypeId, LocalDate roomTypeInventoryDate);
 
   @Query("""
-      select new com.reservation.domain.model.RoomTypeInventory(r.id
-      , r.version
-      , r.roomTypeId
-      , r.hotelId
-      , r.roomTypeInventoryDate
-      , r.totalInventory
-      , r.totalReserved)
+      select r
       from RoomTypeInventoryEntity r
       where r.id = :id
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  Optional<RoomTypeInventory> findAggregateById(UUID id);
+  Optional<RoomTypeInventoryEntity> findAggregateById(UUID id);
 
   @Modifying
   @Query("delete from RoomTypeInventoryEntity where id = :id")
   void deleteByPK(UUID id);
 
   @Query("""
-      select new com.reservation.domain.model.RoomTypeInventory(r.id
-      , r.version
-      , r.roomTypeId
-      , r.hotelId
-      , r.roomTypeInventoryDate
-      , r.totalInventory
-      , r.totalReserved)
+      select r
       from RoomTypeInventoryEntity r
       where r.hotelId = :hotelId
         and r.roomTypeId = :roomTypeId
         and r.roomTypeInventoryDate = :roomTypeInventoryDate
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  Optional<RoomTypeInventory> findByUK(UUID hotelId, Integer roomTypeId, LocalDate roomTypeInventoryDate);
+  Optional<RoomTypeInventoryEntity> findByUK(UUID hotelId, Integer roomTypeId, LocalDate roomTypeInventoryDate);
 
   @Query("""
-      select new com.reservation.domain.model.RoomTypeInventory(r.id
-      , r.version
-      , r.roomTypeId
-      , r.hotelId
-      , r.roomTypeInventoryDate
-      , r.totalInventory
-      , r.totalReserved)
+      select r
       from RoomTypeInventoryEntity r
       where r.hotelId = :hotelId
         and r.roomTypeId = :roomTypeId
         and r.roomTypeInventoryDate between :start and :end
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  List<RoomTypeInventory> findByReservationDates(UUID hotelId, Integer roomTypeId, LocalDate start, LocalDate end);
+  List<RoomTypeInventoryEntity> findByReservationDates(UUID hotelId, Integer roomTypeId, LocalDate start, LocalDate end);
 }

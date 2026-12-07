@@ -18,7 +18,21 @@ import java.util.UUID;
 @SuppressWarnings("java:S6204")
 public interface RoomEventMapper {
 
-    RoomSnapshot mapRoom(Room aggregate);
+    default RoomSnapshot mapRoom(Room aggregate) {
+        if (aggregate == null) {
+            return null;
+        }
+        return RoomSnapshot.newBuilder()
+            .setId(aggregate.id().value())
+            .setVersion(aggregate.version())
+            .setRoomTypeId(aggregate.roomTypeId())
+            .setHotelId(aggregate.hotelId().value())
+            .setFloor(aggregate.floor().value())
+            .setName(aggregate.name() == null ? null : aggregate.name().value())
+            .setRoomNumber(aggregate.roomNumber().value())
+            .setAvailable(aggregate.available())
+            .build();
+    }
 
     RoomCreated mapRoomCreated(RoomCreatedEvent event);
 

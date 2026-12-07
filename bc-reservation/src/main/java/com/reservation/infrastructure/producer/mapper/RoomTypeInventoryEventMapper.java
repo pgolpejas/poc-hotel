@@ -19,7 +19,20 @@ import org.mapstruct.Mapper;
 @SuppressWarnings("java:S6204")
 public interface RoomTypeInventoryEventMapper {
 
-  RoomTypeInventorySnapshot mapRoomTypeInventory(RoomTypeInventory aggregate);
+  default RoomTypeInventorySnapshot mapRoomTypeInventory(RoomTypeInventory aggregate) {
+    if (aggregate == null) {
+      return null;
+    }
+    return RoomTypeInventorySnapshot.newBuilder()
+        .setId(aggregate.id().value())
+        .setVersion(aggregate.version())
+        .setRoomTypeId(aggregate.roomTypeId())
+        .setHotelId(aggregate.hotelId().value())
+        .setRoomTypeInventoryDate(String.valueOf(aggregate.date().value()))
+        .setTotalInventory((int) aggregate.totalInventory())
+        .setTotalReserved((int) aggregate.totalReserved())
+        .build();
+  }
 
   RoomTypeInventoryCreated mapRoomTypeInventoryCreated(RoomTypeInventoryCreatedEvent event);
 

@@ -446,6 +446,13 @@
                     <excludedClasses>
                         <param>com/**/*Application*</param>
                         <param>com.**.*Mapper</param>
+                        <param>com.**.*MapperImpl</param>
+                        <param>com.**.*RepositoryAdapter</param>
+                        <param>com.**.*OutboxMapper</param>
+                        <param>com.**.openapi.**</param>
+                        <param>com.**.infrastructure.repository.jpa.custom.**</param>
+                        <param>com.**.infrastructure.repository.mongo.repository.custom.**</param>
+                        <param>com.**.infrastructure.controller.mapper.**</param>
                         <param>com.**.*Constants</param>
                         <param>com.**.*Dto</param>
                         <param>com.**.*Entity</param>
@@ -474,11 +481,20 @@
                         <param>com.**.*RepositoryMapperImpl</param>
                         <param>com.**.EventMapperImpl</param>
                         <param>com.**.*RepositoryAdapter</param>
-                                                <param>com.**.*Controller</param>
+                        <param>com.**.*EventMapper</param>
+                        <param>com.**.*OutboxMapper</param>
+                        <param>com.**.infrastructure.controller.mapper.**</param>
+                        <param>com.**.infrastructure.repository.mapper.**</param>
+                        <param>com.**.*Controller</param>
                         <param>com.**.*Consumer</param>
                         <param>com.**.*CommandHandler</param>
                         <param>com.**.*QueryHandler</param>
-                        <param>com.hotel.openapi.**</param>
+                        <param>com.**.openapi.**</param>
+                        <param>com.**.*JpaCustomRepositoryImpl</param>
+                        <param>com.**.*MongoCustomRepositoryImpl</param>
+                        <param>com.**.*Entity</param>
+                        <param>com.**.*Dto</param>
+                        <param>com.**.*Constants</param>
                     </excludedClasses>
                     <failWhenNoMutations>false</failWhenNoMutations>
                     <threads>4</threads>

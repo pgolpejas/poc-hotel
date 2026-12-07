@@ -2,6 +2,7 @@ package com.reservation.infrastructure.controller.mapper;
 
 import com.reservation.domain.model.AggregatedReservation;
 import com.reservation.domain.model.Reservation;
+import com.reservation.domain.model.ReservationCandidate;
 import com.reservation.openapi.model.AggregatedReservationDto;
 import com.reservation.openapi.model.ReservationDto;
 import org.mapstruct.InjectionStrategy;
@@ -20,5 +21,5 @@ public interface ReservationMapper {
 
   AggregatedReservationDto mapToAggregateResponseDTO(AggregatedReservation.Reservation aggregate);
 
-  Reservation mapToAggregate(ReservationDto entity);
+  ReservationCandidate mapToCandidate(ReservationDto entity);
 }
