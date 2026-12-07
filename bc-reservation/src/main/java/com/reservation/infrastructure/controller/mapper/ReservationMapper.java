@@ -17,7 +17,21 @@ import org.mapstruct.Mapper;
     componentModel = "spring")
 public interface ReservationMapper {
 
-  ReservationDto mapToDTO(Reservation aggregate);
+  default ReservationDto mapToDTO(final Reservation aggregate) {
+    if (aggregate == null) {
+      return null;
+    }
+
+    return new ReservationDto()
+        .id(aggregate.id().value())
+        .version(aggregate.version())
+        .hotelId(aggregate.hotelId().value())
+        .roomTypeId(aggregate.roomTypeId())
+        .guestId(aggregate.guest().value())
+        .start(aggregate.dates().start())
+        .end(aggregate.dates().end())
+        .status(aggregate.status() == null ? null : aggregate.status().value());
+  }
 
   AggregatedReservationDto mapToAggregateResponseDTO(AggregatedReservation.Reservation aggregate);
 
