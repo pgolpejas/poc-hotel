@@ -87,21 +87,32 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
   /** Replaces the room data; a no-op returns empty and emits no event. */
   public Optional<Room> update(final RoomName newName, final RoomFloor newFloor,
       final RoomNumber newRoomNumber, final Instant now, final String user) {
+    return this.update(newName, newFloor, newRoomNumber, this.available, now, user);
+  }
+
+  /** Replaces room data and availability as one transition and one event. */
+  public Optional<Room> update(final RoomName newName, final RoomFloor newFloor,
+      final RoomNumber newRoomNumber, final boolean newAvailable, final Instant now, final String user) {
     if (Objects.equals(this.name, newName) && Objects.equals(this.floor, newFloor)
-        && Objects.equals(this.roomNumber, newRoomNumber)) {
+        && Objects.equals(this.roomNumber, newRoomNumber) && this.available == newAvailable) {
       return Optional.empty();
     }
+    final boolean onlyFloorChanged = !Objects.equals(this.floor, newFloor)
+        && Objects.equals(this.name, newName)
+        && Objects.equals(this.roomNumber, newRoomNumber)
+        && this.available == newAvailable;
     DomainValidator.aggregate(InvalidRoomError::new)
         .isTrue("Only the floor can not be updated alone without other data",
-            !Objects.equals(this.name, newName) || !Objects.equals(this.roomNumber, newRoomNumber))
+            !onlyFloorChanged)
         .validate();
     final Room updated = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId, newName,
-        newFloor, newRoomNumber, this.available, this.metadata.update(now, user));
+        newFloor, newRoomNumber, newAvailable, this.metadata.update(now, user));
     updated.registerEvent(AggregateDomainEvent.updated("Room", updated.id().value().toString(),
         now, user, updated.version(), List.of(
             AggregateFieldChange.of("name", value(this.name), value(updated.name)),
             AggregateFieldChange.of("floor", this.floor.value(), updated.floor.value()),
-            AggregateFieldChange.of("roomNumber", this.roomNumber.value(), updated.roomNumber.value())
+            AggregateFieldChange.of("roomNumber", this.roomNumber.value(), updated.roomNumber.value()),
+            AggregateFieldChange.of("available", this.available, updated.available)
         ).stream().filter(change -> !Objects.equals(change.oldValue(), change.newValue())).toList(),
         updated.state()));
     return Optional.of(updated);

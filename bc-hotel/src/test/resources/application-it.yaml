@@ -145,6 +145,7 @@ scs-outbox:
   publishing:
     scheduler:
       fixed-rate: 60000
+      initial-delay: 600000
 
 
 ######## Javers Configuration  #########

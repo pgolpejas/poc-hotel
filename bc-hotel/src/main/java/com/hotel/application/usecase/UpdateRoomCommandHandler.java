@@ -36,6 +36,7 @@ public class UpdateRoomCommandHandler implements UpdateRoomCommand {
         candidate.name() == null ? null : new RoomName(candidate.name()),
         new RoomFloor(candidate.floor()),
         new RoomNumber(candidate.roomNumber()),
+        candidate.available(),
         java.time.Instant.now(), "system");
     if (updated.isPresent()) {
       this.repository.save(updated.get());

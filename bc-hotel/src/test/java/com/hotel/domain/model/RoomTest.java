@@ -67,6 +67,19 @@ class RoomTest {
   }
 
   @Test
+  @DisplayName("update can change availability without changing room details")
+  void when_update_availability_only_expect_event() {
+    final Room room = createRoom();
+
+    final Room unavailable = room.update(new RoomName("Room 101"), new RoomFloor(2),
+        new RoomNumber("101A"), false, NOW.plusSeconds(1), USER).orElseThrow();
+
+    assertThat(unavailable.available()).isFalse();
+    assertThat(unavailable.version()).isEqualTo(1);
+    assertThat(unavailable.domainEvents().getFirst().getActionType()).isEqualTo("RoomUpdated");
+  }
+
+  @Test
   @DisplayName("update supports an optional absent name")
   void when_update_unnamed_room_without_changes_expect_empty() {
     final Room room = Room.create(ID, 10, HOTEL, null, new RoomFloor(2),
