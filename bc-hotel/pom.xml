@@ -17,7 +17,7 @@
         <pitest.skip>false</pitest.skip>
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
 
-        <openapi-generator.version>7.27.0</openapi-generator.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
         <openapi.package.api>com.hotel.openapi.api</openapi.package.api>
         <openapi.package.model>com.hotel.openapi.model</openapi.package.model>
 
