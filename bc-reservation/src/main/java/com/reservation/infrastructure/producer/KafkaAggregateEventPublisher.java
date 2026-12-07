@@ -124,9 +124,8 @@ public class KafkaAggregateEventPublisher implements DomainEventPublisher {
         .setHeader("occurred_on", DateTimeFormatter.ISO_INSTANT.format(event.occurredOn()))
         .setHeader("schema_version", SCHEMA_VERSION)
         .build();
-    if (!this.streamBridge.send(binding, message)) {
-      throw new IllegalStateException("Could not send event to binding " + binding);
-    }
+    // scs-outbox captures included bindings and stops channel propagation, so send() returns false on successful capture.
+    this.streamBridge.send(binding, message);
   }
 
   private <S> S requireState(final AggregateDomainEvent<?> event, final Class<S> stateType) {

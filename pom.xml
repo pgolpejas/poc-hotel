@@ -412,7 +412,7 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
                     <skipTests>${skipIntegrationTests}</skipTests>
-                                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1</argLine>
                 </configuration>
                 <executions>
                     <!-- Ensures that both integration-test and verify goals of the Failsafe Maven plugin are executed. -->

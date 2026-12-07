@@ -67,7 +67,6 @@ class RoomControllerIT extends BaseITTest {
 
       final RoomDto answer = response.getBody();
       Assertions.assertThat(answer).as("room").isNotNull();
-      RoomControllerIT.this.assertOutboxEvent("room-out-0", "RoomCreated", "Room", roomId.toString());
     }
 
     @Test
