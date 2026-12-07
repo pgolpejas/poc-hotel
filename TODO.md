@@ -15,8 +15,10 @@
 * Performance test with k6
   * Github action
 * Mutation tests
-  * Pitest
-  * Github actions
+  * Pitest: DONE for bc-hotel domain (Hotel/Room aggregates), run with
+    `mvn -Pmutation test`; threshold 60/86% test strength. Pending: add real
+    unit tests for bc-reservation domain, then enable pitest there (currently
+    skipped: pitest.skip=true)
 * Grafana metrics:
   * Response time of each endpoint (histogram)
   * Number of requests of each endpoint (counter)

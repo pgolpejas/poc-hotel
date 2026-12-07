@@ -14,6 +14,7 @@
     <description>This API exposes endpoints to hotel management</description>
 
     <properties>
+        <pitest.skip>false</pitest.skip>
         <sonar.moduleKey>${project.artifactId}</sonar.moduleKey>
 
         <openapi-generator.version>7.27.0</openapi-generator.version>

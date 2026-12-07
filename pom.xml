@@ -75,6 +75,9 @@
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
+        <pitest-maven.version>1.30.2</pitest-maven.version>
+        <pitest.skip>true</pitest.skip>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
 
         <!-- dependencies version-->
         <!-- api rest -->
@@ -421,6 +424,69 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>${pitest-maven.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>${pitest-junit5-plugin.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <skip>${pitest.skip}</skip>
+                    <excludedTestClasses>
+                        <!-- Mutation testing runs against unit tests only; *IT suites
+                             need docker/infra and are validated by failsafe in mvn verify -->
+                        <excludedTestClass>**.*IT</excludedTestClass>
+                    </excludedTestClasses>
+                    <excludedClasses>
+                        <param>com/**/*Application*</param>
+                        <param>com.**.*Mapper</param>
+                        <param>com.**.*Constants</param>
+                        <param>com.**.*Dto</param>
+                        <param>com.**.*Entity</param>
+                        <param>com.**.*Event</param>
+                        <param>com.**.*Converter</param>
+                        <param>com.**.*Exception</param>
+                        <param>com.hotel.core.**</param>
+                        <param>com.outbox.**</param>
+                        <param>com.*.openapi.**</param>
+                        <param>com.**.domain.avro.**</param>
+                    </excludedClasses>
+                    <targetClasses>
+                        <param>com.hotel.*</param>
+                        <param>com.reservation.*</param>
+                    </targetClasses>
+                    <outputFormats>
+                        <outputFormat>HTML</outputFormat>
+                        <outputFormat>XML</outputFormat>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
+                    <mutationThreshold>40</mutationThreshold>
+                    <excludedClasses>
+                        <param>com.hotel.*.*MapperImpl</param>
+                        <param>com.hotel.*.CriteriaMapperImpl</param>
+                        <param>com.reservation.*MapperImpl</param>
+                        <param>com.**.*RepositoryMapperImpl</param>
+                        <param>com.**.EventMapperImpl</param>
+                        <param>com.**.*RepositoryAdapter</param>
+                                                <param>com.**.*Controller</param>
+                        <param>com.**.*Consumer</param>
+                        <param>com.**.*CommandHandler</param>
+                        <param>com.**.*QueryHandler</param>
+                        <param>com.hotel.openapi.**</param>
+                    </excludedClasses>
+                    <failWhenNoMutations>false</failWhenNoMutations>
+                    <threads>4</threads>
+                    <mutators>
+                        <mutator>STRONGER</mutator>
+                    </mutators>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
@@ -435,6 +501,30 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+        <profile>
+            <id>mutation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <executions>
+                            <execution>
+                                <id>pitest-run</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <repositories>
         <repository>
