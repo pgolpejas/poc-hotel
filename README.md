@@ -305,6 +305,7 @@ mvn -B -Pe2e -pl e2e-tests -am \
 ```
 
 The E2E scenario creates master data first, then a hotel, room, inventory, and reservation. It verifies the REST responses, compacted Kafka events, inventory update, and the final informational response containing the hotel and room.
+E2E uses its own loopback-only ports (PostgreSQL `5535-5537`, Redis `16379`, MongoDB `31011`, Kafka `29092`, and Schema Registry `18081`) and application ports `19080-19082`, so it can run alongside the local development Compose stack.
 
 Generate a SonarCloud analysis with `SONAR_TOKEN` configured:
 

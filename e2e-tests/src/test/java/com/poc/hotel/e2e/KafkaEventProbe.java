@@ -38,13 +38,13 @@ public final class KafkaEventProbe {
 
   private KafkaEventProbe() {
     final Properties properties = new Properties();
-    properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:19092");
+    properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:29092");
     properties.put(ConsumerConfig.GROUP_ID_CONFIG, "hotel-reservation-e2e-" + UUID.randomUUID());
     properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
     properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, KafkaAvroDeserializer.class.getName());
     properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
     properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
-    properties.put("schema.registry.url", "http://localhost:8081");
+    properties.put("schema.registry.url", "http://localhost:18081");
     this.consumer = new KafkaConsumer<>(properties);
   }
 
