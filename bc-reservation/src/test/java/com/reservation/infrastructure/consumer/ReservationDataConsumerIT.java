@@ -14,11 +14,12 @@ import java.util.UUID;
 import com.hotel.core.domain.dto.PaginationResponse;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
+import com.reservation.domain.model.Room;
 import com.reservation.domain.repository.AggregatedReservationRepository;
+import com.reservation.domain.repository.RoomRepository;
 import com.reservation.event.v1.ReservationEvent;
 import com.reservation.event.v1.ReservationState;
 import com.reservation.infrastructure.repository.entity.HotelEntity;
-import com.reservation.infrastructure.repository.entity.HotelEntity.RoomEntity;
 import com.reservation.infrastructure.repository.redis.HotelRedisRepository;
 import com.reservation.utils.BaseITTest;
 import org.jetbrains.annotations.NotNull;
@@ -35,6 +36,9 @@ class ReservationDataConsumerIT extends BaseITTest {
 
   @Autowired
   private HotelRedisRepository hotelRedisRepository;
+
+  @Autowired
+  private RoomRepository roomRepository;
 
   @Autowired
   private AggregatedReservationRepository aggregatedReservationRepository;
@@ -106,10 +110,8 @@ class ReservationDataConsumerIT extends BaseITTest {
     this.hotelRedisRepository.save(HotelEntity.builder()
         .id(HOTEL_ID)
         .name("Hotel")
-        .rooms(List.of(RoomEntity.builder()
-            .id(UUID.randomUUID())
-            .build()))
         .build());
+    this.roomRepository.save(Room.builder().id(UUID.randomUUID()).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
 
     final ReservationEvent reservationEvent = createReservationEvent();
 
@@ -141,10 +143,8 @@ class ReservationDataConsumerIT extends BaseITTest {
     this.hotelRedisRepository.save(HotelEntity.builder()
         .id(HOTEL_ID)
         .name("Hotel")
-        .rooms(List.of(RoomEntity.builder()
-            .id(UUID.randomUUID())
-            .build()))
         .build());
+    this.roomRepository.save(Room.builder().id(UUID.randomUUID()).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
 
     final ReservationEvent reservationEvent = createReservationEvent();
 
@@ -195,12 +195,29 @@ class ReservationDataConsumerIT extends BaseITTest {
         .build()).data()).isEmpty();
   }
 
+  @Test
+  void when_reservation_status_is_null_then_project_null_status() {
+    this.cleanRedis();
+    final ReservationEvent reservationEvent = createReservationEvent(null);
+
+    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(reservationEvent));
+
+    assertThat(this.getAggregatedReservationPaginationResponse().data()).singleElement()
+        .extracting(reservation -> reservation.getReservation().status())
+        .isNull();
+  }
+
   private void cleanRedis() {
     this.hotelRedisRepository.deleteAll();
+    this.roomRepository.deleteByHotelId(HOTEL_ID);
     assertThat(this.hotelRedisRepository.findAll()).isEmpty();
   }
 
   private static ReservationEvent createReservationEvent() {
+    return createReservationEvent("ON");
+  }
+
+  private static ReservationEvent createReservationEvent(final String status) {
     return ReservationEvent.newBuilder()
         .setEventId(UUID.randomUUID().toString())
         .setEventType("ReservationCreated")
@@ -215,7 +232,7 @@ class ReservationDataConsumerIT extends BaseITTest {
             .setGuestId(UUID.randomUUID().toString())
             .setStart(LocalDate.now().toString())
             .setEnd(LocalDate.now().plusDays(1).toString())
-            .setStatus("ON")
+            .setStatus(status)
             .build())
         .build();
   }

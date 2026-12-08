@@ -102,6 +102,10 @@ public class Hotel implements Serializable {
     }
   }
 
+  public void updateRooms(final List<Room> rooms) {
+    this.rooms = rooms == null ? new ArrayList<>() : new ArrayList<>(rooms);
+  }
+
   public void updateHotel(Hotel hotelEntity) {
     this.version = hotelEntity.version;
     this.name = hotelEntity.name;

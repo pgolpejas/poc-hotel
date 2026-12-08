@@ -8,14 +8,12 @@ import com.reservation.domain.repository.ReservationRepository;
 import com.reservation.domain.repository.RoomTypeInventoryRepository;
 import com.reservation.domain.usecase.CreateReservationCommand;
 import com.reservation.infrastructure.repository.mapper.ReservationRepositoryMapper;
-import com.reservation.infrastructure.repository.mapper.RoomTypeInventoryRepositoryMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Component
@@ -25,7 +23,7 @@ public class CreateReservationCommandHandler implements CreateReservationCommand
 	private final ReservationRepository reservationRepository;
 	private final RoomTypeInventoryRepository roomTypeInventoryRepository;
 	private final ReservationRepositoryMapper reservationRepositoryMapper;
-	private final RoomTypeInventoryRepositoryMapper roomTypeInventoryRepositoryMapper;
+	private final RoomTypeInventoryAvailability inventoryAvailability;
 
 	@Transactional
 	@Override
@@ -39,7 +37,7 @@ public class CreateReservationCommandHandler implements CreateReservationCommand
 
 		final List<RoomTypeInventory> roomTypeInventories = this.roomTypeInventoryRepository.findByReservationDates(
 				candidate.hotelId(), candidate.roomTypeId(), candidate.start(), candidate.end());
-		if (!this.hasAvailability(roomTypeInventories, candidate.start(), candidate.end())) {
+		if (!this.inventoryAvailability.hasAvailability(roomTypeInventories, candidate.start(), candidate.end())) {
 			throw new ReservationConflictException("Reservation [%s,%s,%s,%s] has not availability",
 					candidate.hotelId(), candidate.roomTypeId(), candidate.start(), candidate.end());
 		}
@@ -50,13 +48,4 @@ public class CreateReservationCommandHandler implements CreateReservationCommand
 		this.reservationRepository.save(newReservation);
 	}
 
-	private boolean hasAvailability(final List<RoomTypeInventory> roomTypeInventories, final LocalDate start,
-			final LocalDate end) {
-		final long days = ChronoUnit.DAYS.between(start, end) + 1;
-
-		if (days != roomTypeInventories.size()) {
-			return false;
-		}
-		return roomTypeInventories.stream().allMatch(roomTypeInventory -> roomTypeInventory.totalInventory() > 0);
-	}
 }

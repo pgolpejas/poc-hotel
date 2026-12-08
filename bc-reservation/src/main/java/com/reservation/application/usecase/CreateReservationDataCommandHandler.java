@@ -24,34 +24,33 @@ public class CreateReservationDataCommandHandler implements CreateReservationDat
 
   private final HotelRepository hotelRepository;
 
+  private final HotelReservationProjectionUpdater projectionUpdater;
+
   @Transactional
   @Override
   public void createReservationData(final Reservation reservation) {
     final StopWatch stopWatch = new StopWatch();
 
-    stopWatch.start("redis-findById");
-    final Hotel hotel = this.hotelRepository.findById(reservation.hotel().id())
-        .orElse(Hotel.builder()
-            .id(reservation.hotel().id())
-            .build());
+    this.projectionUpdater.withHotelLock(reservation.hotel().id(), () -> {
+      stopWatch.start("redis-findById");
+      final Hotel hotel = this.hotelRepository.findById(reservation.hotel().id())
+          .orElse(Hotel.builder()
+              .id(reservation.hotel().id())
+              .build());
 
-    final Optional<AggregatedReservation> optAggregatedReservation = this.aggregatedReservationRepository.findById(reservation.id());
-    optAggregatedReservation.ifPresentOrElse(aggregatedReservation -> {
-      aggregatedReservation.updateReservation(reservation.withHotel(hotel));
-      this.aggregatedReservationRepository.update(aggregatedReservation);
-
-      // update in Mongo
-      this.aggregatedReservationRepository.saveMongo(aggregatedReservation);
-    }, () -> {
-
-      final AggregatedReservation aggregatedReservation =
-          AggregatedReservation.create(reservation.withHotel(hotel));
-      this.aggregatedReservationRepository.save(aggregatedReservation);
-
-      // save in Mongo
-      this.aggregatedReservationRepository.saveMongo(aggregatedReservation);
+      final Optional<AggregatedReservation> optAggregatedReservation =
+          this.aggregatedReservationRepository.findById(reservation.id());
+      optAggregatedReservation.ifPresentOrElse(aggregatedReservation -> {
+        aggregatedReservation.updateReservation(reservation.withHotel(hotel));
+        this.aggregatedReservationRepository.update(aggregatedReservation);
+      }, () -> {
+        final AggregatedReservation aggregatedReservation =
+            AggregatedReservation.create(reservation.withHotel(hotel));
+        this.aggregatedReservationRepository.save(aggregatedReservation);
+        this.aggregatedReservationRepository.saveMongo(aggregatedReservation);
+      });
+      stopWatch.stop();
     });
-    stopWatch.stop();
 
     log.atInfo().log(() -> stopWatch.prettyPrint(TimeUnit.MILLISECONDS));
   }

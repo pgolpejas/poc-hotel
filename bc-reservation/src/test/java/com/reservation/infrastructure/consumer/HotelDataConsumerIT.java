@@ -15,9 +15,10 @@ import com.hotel.core.domain.dto.PaginationResponse;
 import com.hotel.event.v1.HotelEvent;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
+import com.reservation.domain.model.Room;
 import com.reservation.domain.repository.AggregatedReservationRepository;
+import com.reservation.domain.repository.RoomRepository;
 import com.reservation.infrastructure.repository.entity.HotelEntity;
-import com.reservation.infrastructure.repository.entity.HotelEntity.RoomEntity;
 import com.reservation.infrastructure.repository.redis.HotelRedisRepository;
 import com.reservation.utils.BaseITTest;
 import org.jetbrains.annotations.NotNull;
@@ -36,6 +37,9 @@ class HotelDataConsumerIT extends BaseITTest {
 
   @Autowired
   private HotelRedisRepository hotelRedisRepository;
+
+  @Autowired
+  private RoomRepository roomRepository;
 
   @Autowired
   private AggregatedReservationRepository aggregatedReservationRepository;
@@ -65,18 +69,19 @@ class HotelDataConsumerIT extends BaseITTest {
 
   @Test
   @Sql({"/sql/aggregated-reservation/single_without_hotel_data.sql"})
-  void when_hotel_event_and_reservations_exist_then_update_embedded_hotel() {
+  void when_hotel_arrives_after_room_and_reservation_events_then_complete_the_projection() {
     this.cleanRedis();
-    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID)
-        .rooms(List.of(RoomEntity.builder().id(UUID.randomUUID()).build()))
-        .build());
+    final UUID roomId = UUID.randomUUID();
+    this.roomRepository.save(Room.builder().id(roomId).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
     final HotelEvent event = hotelEvent("HotelUpdated", hotelState());
 
     this.hotelDataConsumer.handleHotel().accept(message(event));
 
     this.validateAddedHotelToHotelInRedis(event);
     assertThat(this.findReservations().data()).hasSize(1);
-    assertThat(this.findReservations().data().getFirst().getReservation().hotel().rooms()).hasSize(1);
+    assertThat(this.findReservations().data().getFirst().getReservation().hotel().rooms())
+        .extracting(Room::id)
+        .containsExactly(roomId);
   }
 
   @Test
@@ -91,6 +96,7 @@ class HotelDataConsumerIT extends BaseITTest {
 
   private void cleanRedis() {
     this.hotelRedisRepository.deleteAll();
+    this.roomRepository.deleteByHotelId(HOTEL_ID);
     assertThat(this.hotelRedisRepository.findAll()).isEmpty();
   }
 

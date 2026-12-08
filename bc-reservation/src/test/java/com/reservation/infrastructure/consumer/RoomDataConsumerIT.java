@@ -7,16 +7,16 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import com.hotel.core.domain.dto.PaginationResponse;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
+import com.reservation.domain.model.Room;
 import com.reservation.domain.repository.AggregatedReservationRepository;
+import com.reservation.domain.repository.RoomRepository;
 import com.reservation.infrastructure.repository.entity.HotelEntity;
-import com.reservation.infrastructure.repository.entity.HotelEntity.RoomEntity;
 import com.reservation.infrastructure.repository.redis.HotelRedisRepository;
 import com.reservation.utils.BaseITTest;
 import com.room.event.v1.RoomEvent;
@@ -39,13 +39,17 @@ class RoomDataConsumerIT extends BaseITTest {
   private HotelRedisRepository hotelRedisRepository;
 
   @Autowired
+  private RoomRepository roomRepository;
+
+  @Autowired
   private AggregatedReservationRepository aggregatedReservationRepository;
 
   @Test
-  void when_room_event_and_hotel_does_not_exist_then_projection_is_unchanged() {
+  void when_room_event_and_hotel_does_not_exist_then_room_projection_is_kept() {
     this.cleanRedis();
     this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomCreated", roomState(), null)));
     assertThat(this.hotelRedisRepository.findById(HOTEL_ID)).isEmpty();
+    assertThat(this.roomRepository.findByHotelId(HOTEL_ID)).hasSize(1);
     assertThat(this.findReservations().data()).isEmpty();
   }
 
@@ -76,22 +80,36 @@ class RoomDataConsumerIT extends BaseITTest {
     assertThat(room.name()).isEqualTo("Room 1");
     assertThat(room.roomNumber()).isEqualTo("101");
     assertThat(room.roomTypeId()).isEqualTo(2);
+    final var mongoReservations = this.aggregatedReservationRepository.searchByMongo(
+        AggregatedReservationCriteria.builder()
+            .hotelIds(Set.of(HOTEL_ID))
+            .from(java.time.LocalDate.of(2025, 5, 3))
+            .to(java.time.LocalDate.of(2025, 6, 4))
+            .page(0)
+            .limit(-1)
+            .sortDirection("ASC")
+            .sortBy("start_date")
+            .build());
+    assertThat(mongoReservations.data()).hasSize(1);
+    assertThat(mongoReservations.data().getFirst().getReservation().hotel().rooms())
+        .extracting(com.reservation.domain.model.Room::id)
+        .containsExactly(ROOM_ID);
   }
 
   @Test
   void when_room_deleted_then_remove_room_using_parent_id_trait() {
     this.cleanRedis();
-    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID)
-        .rooms(List.of(RoomEntity.builder().id(ROOM_ID).build()))
-        .build());
+    this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
+    this.roomRepository.save(Room.builder().id(ROOM_ID).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
 
     this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomDeleted", null, Map.of("hotelId", HOTEL_ID.toString()))));
 
-    assertThat(this.hotelRedisRepository.findById(HOTEL_ID).orElseThrow().getRooms()).isNullOrEmpty();
+    assertThat(this.roomRepository.findByHotelId(HOTEL_ID)).isEmpty();
   }
 
   private void cleanRedis() {
     this.hotelRedisRepository.deleteAll();
+    this.roomRepository.deleteByHotelId(HOTEL_ID);
     assertThat(this.hotelRedisRepository.findAll()).isEmpty();
   }
 
@@ -149,10 +167,9 @@ class RoomDataConsumerIT extends BaseITTest {
   }
 
   private void assertRoomStored() {
-    final Optional<HotelEntity> hotel = this.hotelRedisRepository.findById(HOTEL_ID);
-    assertThat(hotel).isPresent();
-    assertThat(hotel.get().getRooms()).hasSize(1);
-    final RoomEntity room = hotel.get().getRooms().getFirst();
+    final var rooms = this.roomRepository.findByHotelId(HOTEL_ID);
+    assertThat(rooms).hasSize(1);
+    final var room = rooms.getFirst();
     assertThat(room.roomTypeId()).isEqualTo(2);
     assertThat(room.id()).isEqualTo(ROOM_ID);
     assertThat(room.available()).isTrue();
