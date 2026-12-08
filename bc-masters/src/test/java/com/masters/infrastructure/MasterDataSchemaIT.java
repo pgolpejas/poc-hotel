@@ -51,7 +51,7 @@ class MasterDataSchemaIT {
 
   @Container
   private static final PostgreSQLContainer<?> POSTGRES =
-      new PostgreSQLContainer<>("postgres:17.4")
+      new PostgreSQLContainer<>("postgres:18.6")
           .withDatabaseName("masters_db")
           .withUsername("test")
           .withPassword("test");

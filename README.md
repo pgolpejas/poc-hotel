@@ -265,6 +265,7 @@ docker compose -f docker/docker-compose.yml up -d
 ```
 
 The Compose stack includes PostgreSQL, Redis, MongoDB, Kafka in KRaft mode, Schema Registry, AKHQ, and observability components. Kafka and Schema Registry are available at `localhost:19092` and `localhost:8081`; AKHQ is at <http://localhost:9900>.
+PostgreSQL host ports are bound to `127.0.0.1` only. The `admin/admin` credentials are for local development and must not be reused in a shared or production environment.
 
 Build the project and run the services from separate terminals:
 

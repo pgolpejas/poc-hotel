@@ -12,7 +12,7 @@ class TestHotelApplication {
     @Bean
     @ServiceConnection
     PostgreSQLContainer<?> postgresContainer() {
-        return new PostgreSQLContainer<>("postgres:latest");
+        return new PostgreSQLContainer<>("postgres:18.6");
     }
 
     public static void main(String[] args) {
