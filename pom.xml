@@ -83,6 +83,7 @@
         <!-- dependencies version-->
         <!-- api rest -->
         <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
 
         <!-- mapping -->
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
@@ -92,6 +93,7 @@
         <!-- database -->
         <postgres.version>42.7.15</postgres.version>
         <liquibase.version>5.0.4</liquibase.version>
+        <scs-outbox.version>1.2.0</scs-outbox.version>
         <turkraft.springfilter.version>4.1.1</turkraft.springfilter.version>
         <javers.version>7.13.1</javers.version>
         <hibernate-processor.version>7.4.17.Final</hibernate-processor.version>
