@@ -70,7 +70,7 @@ spring:
   ######## Cloud stream Configuration  #########
   cloud:
     function:
-      definition: handleHotel;handleRoom;handleReservation;handleRoomTypeInventory
+      definition: handleHotel;handleRoom;handleReservation
     stream:
       default:
         producer:
@@ -147,10 +147,6 @@ spring:
           destination: poc.reservation.v1
           contentType: application/*+avro
           group: group-reservation-consumer
-        handleRoomTypeInventory-in-0:
-          destination: poc.roomTypeInventory.v1
-          contentType: application/*+avro
-          group: group-roomTypeInventory-consumer
         reservation-out-0:
           destination: poc.reservation.v1
           contentType: application/*+avro
