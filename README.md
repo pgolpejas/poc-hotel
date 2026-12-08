@@ -95,6 +95,88 @@ The local and E2E Compose configurations create these compacted topics:
 | `poc.reservation.v1` | `bc-reservation` | `bc-reservation` informational projection |
 | `poc.roomTypeInventory.v1` | `bc-reservation` | `bc-reservation` |
 
+### Event architecture and envelope
+
+Each compacted topic carries Avro aggregate events: a lifecycle action (`Created`, `Updated`, or `Deleted`) together with the aggregate's current snapshot when it exists. The current design uses one topic per aggregate type, not separate `*.domain.v1` and `*.data.v1` topics. On create and update, `state` contains the complete post-change snapshot; on delete, `state` is `null`. `changes` records the changed fields for consumers that need a concise diff.
+
+```mermaid
+sequenceDiagram
+    participant API as Service/API
+    participant Aggregate
+    participant DB as PostgreSQL
+    participant Outbox as Outbox publisher
+    participant Kafka
+    participant Consumer
+    participant Projection as Consumer projection
+
+    API->>Aggregate: Execute command
+    Aggregate->>DB: Save state and outbox event in one transaction
+    Outbox->>Kafka: Publish Avro value, key = aggregateId
+    Kafka->>Consumer: Deliver event from compacted topic
+    Consumer->>Projection: Apply state or deletion
+```
+
+The Avro value has a common envelope across hotel, room, reservation, inventory, and master-data events. The `state` fields inside it are entity-specific and defined in the AsyncAPI/Avro contracts.
+
+| Avro field | Meaning |
+|---|---|
+| `eventId` | Unique identifier for this event; useful for tracing and consumer deduplication. |
+| `eventType` | Lifecycle action, such as `HotelCreated`, `ReservationUpdated`, or `RoomDeleted`. |
+| `aggregateId` | Identifier of the aggregate that changed. It is also used as the Kafka record key. |
+| `occurredOn` | Event time encoded as Avro `timestamp-millis` (milliseconds since the Unix epoch). |
+| `triggeredBy` | User, process, or service that triggered the change. |
+| `version` | Aggregate version associated with this event; creation starts at `0` and subsequent changes increment it. |
+| `changes` | Changed-field list. Each item has `field`, `oldValue`, and `newValue`; the values are strings or `null`. It is empty when there is no field diff. |
+| `traits` | Optional string map for context not present in the state. For example, `RoomDeleted` includes `hotelId` here because deleted events have no state. |
+| `state` | Full post-change aggregate snapshot for create/update; `null` for deletion. Its schema varies by aggregate type. |
+
+Kafka record headers supplement the Avro value:
+
+| Header | Meaning |
+|---|---|
+| `event_id` | Copy of `eventId`. |
+| `event_type` | Copy of `eventType`, available to routing and monitoring without decoding the payload. |
+| `entity_type` | Aggregate type, such as `Hotel`, `Room`, or `Reservation`. |
+| `occurred_on` | Event time formatted as an ISO-8601 UTC instant. |
+| `schema_version` | Event contract version; currently `1`. |
+
+Example `HotelCreated` record (the key and headers are Kafka metadata, separate from the Avro value):
+
+```json
+{
+  "topic": "poc.hotel.v1",
+  "key": "a1a97f69-7fa0-4301-b498-128d78860828",
+  "headers": {
+    "event_id": "d7a97f69-7fa0-4301-b498-128d78860828",
+    "event_type": "HotelCreated",
+    "entity_type": "Hotel",
+    "occurred_on": "2026-12-08T10:00:00Z",
+    "schema_version": "1"
+  },
+  "value": {
+    "eventId": "d7a97f69-7fa0-4301-b498-128d78860828",
+    "eventType": "HotelCreated",
+    "aggregateId": "a1a97f69-7fa0-4301-b498-128d78860828",
+    "occurredOn": 1796724000000,
+    "triggeredBy": "service:hotel-api",
+    "version": 0,
+    "changes": [],
+    "traits": null,
+    "state": {
+      "id": "a1a97f69-7fa0-4301-b498-128d78860828",
+      "name": "E2E Hotel",
+      "address": "1 E2E Street",
+      "city": "Madrid",
+      "state": "Madrid",
+      "country": "ES",
+      "postalCode": "28001"
+    }
+  }
+}
+```
+
+The Kafka key groups records for an aggregate into the same partition and is the compaction key. Compaction retains the latest record per key, so these topics distribute current aggregate state and deletion markers; they are not an immutable event-history store. The database audit trail is separate. Event schemas and examples are maintained in the `bc-*/src/main/resources/asyncapi/v1/` contracts and the E2E scenario.
+
 ### End-to-end flow
 
 ```mermaid

@@ -2,6 +2,8 @@
 
 * Github actions
   * Fix problem in git step
+* Messaging reliability
+  * Add an Inbox library for consumers to persist processed `eventId` values and deduplicate redeliveries atomically with projection updates
 * Informational BD
   * Aggregated information of reservations and hotels and rooms
   * Store in MongoDB or PostgreSQL with aggregate in jsonb field
