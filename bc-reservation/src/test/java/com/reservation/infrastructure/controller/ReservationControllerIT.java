@@ -308,6 +308,76 @@ class ReservationControllerIT extends BaseITTest {
           .roomTypeId(1).guestId(reservationDTO.getGuestId())
           .start(LocalDate.of(2024, 1, 30)).end(LocalDate.of(2024, 1, 30)).status("ON"));
     }
+
+    @Test
+    @Sql({"/sql/reservation/single.sql"})
+    void when_room_type_changes_on_same_dates_should_move_inventory() {
+      final UUID hotelId = UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828");
+      ReservationControllerIT.this.jdbcTemplate.update("""
+          INSERT INTO public.room_type_inventory
+            (id, "version", room_type_id, hotel_id, inventory_date, total_inventory, total_reserved)
+          VALUES
+            ('c2a97f69-7fa0-4301-b498-128d78860828', 0, 2, ?, '2024-05-01', 9, 1),
+            ('c3a97f69-7fa0-4301-b498-128d78860828', 0, 1, ?, '2024-05-01', 5, 0)
+          """, hotelId, hotelId);
+      final UUID reservationId = UUID.fromString("d7a97f69-7fa0-4301-b498-128d78860828");
+      final ReservationDto reservationDTO = new ReservationDto().id(reservationId)
+          .hotelId(hotelId).roomTypeId(1)
+          .guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+          .start(LocalDate.of(2024, 5, 1)).end(LocalDate.of(2024, 5, 1)).status("ON");
+
+      final ResponseEntity<ReservationDto> response = ReservationControllerIT.this.restTemplate.exchange(MAPPING,
+          HttpMethod.PUT, RequestUtils.buildRequest(null, reservationDTO), ReservationDto.class);
+
+      Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+      Assertions.assertThat(ReservationControllerIT.this.jdbcTemplate.queryForObject("""
+          SELECT total_inventory * 100 + total_reserved
+          FROM public.room_type_inventory
+          WHERE hotel_id = ? AND room_type_id = 1 AND inventory_date = '2024-05-01'
+          """, Long.class, hotelId)).isEqualTo(401L);
+      Assertions.assertThat(ReservationControllerIT.this.jdbcTemplate.queryForObject("""
+          SELECT total_inventory * 100 + total_reserved
+          FROM public.room_type_inventory
+          WHERE hotel_id = ? AND room_type_id = 2 AND inventory_date = '2024-05-01'
+          """, Long.class, hotelId)).isEqualTo(1000L);
+    }
+
+    @Test
+    @Sql({"/sql/reservation/single.sql"})
+    @Sql({"/sql/roomTypeInventory/single.sql"})
+    void when_updated_range_has_missing_inventory_day_should_keep_reservation_and_inventory() {
+      final UUID reservationId = UUID.fromString("d7a97f69-7fa0-4301-b498-128d78860828");
+      final ReservationDto reservationDTO = new ReservationDto().id(reservationId)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).roomTypeId(1)
+          .guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+          .start(LocalDate.of(2024, 1, 30)).end(LocalDate.of(2024, 1, 31)).status("ON");
+
+      final ResponseEntity<ProblemDetail> response = ReservationControllerIT.this.restTemplate.exchange(MAPPING,
+          HttpMethod.PUT, RequestUtils.buildRequest(null, reservationDTO), ProblemDetail.class);
+
+      Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+      Assertions.assertThat(ReservationControllerIT.this.jdbcTemplate.queryForObject(
+          "SELECT total_inventory * 100 + total_reserved FROM public.room_type_inventory WHERE id = ?",
+          Integer.class, UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828"))).isEqualTo(1001);
+      Assertions.assertThat(ReservationControllerIT.this.jdbcTemplate.queryForObject(
+          "SELECT start_date FROM public.reservation WHERE id = ?", LocalDate.class, reservationId))
+          .isEqualTo(LocalDate.of(2024, 5, 1));
+    }
+
+    @Test
+    @Sql({"/sql/reservation/single.sql"})
+    void when_hotel_changes_should_return_conflict() {
+      final UUID reservationId = UUID.fromString("d7a97f69-7fa0-4301-b498-128d78860828");
+      final ReservationDto reservationDTO = new ReservationDto().id(reservationId)
+          .hotelId(UUID.randomUUID()).roomTypeId(2)
+          .guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+          .start(LocalDate.of(2024, 5, 1)).end(LocalDate.of(2024, 5, 1)).status("ON");
+
+      final ResponseEntity<ProblemDetail> response = ReservationControllerIT.this.restTemplate.exchange(MAPPING,
+          HttpMethod.PUT, RequestUtils.buildRequest(null, reservationDTO), ProblemDetail.class);
+
+      Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
   }
 
   @Nested

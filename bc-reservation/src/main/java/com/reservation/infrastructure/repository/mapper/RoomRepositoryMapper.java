@@ -1,7 +1,7 @@
 package com.reservation.infrastructure.repository.mapper;
 
 import com.reservation.domain.model.Room;
-import com.reservation.infrastructure.repository.entity.HotelEntity.RoomEntity;
+import com.reservation.infrastructure.repository.entity.RoomProjectionEntity;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 
@@ -9,8 +9,8 @@ import org.mapstruct.Mapper;
     componentModel = "spring")
 public interface RoomRepositoryMapper {
 
-  Room mapToAggregate(RoomEntity entity);
+  Room mapToAggregate(RoomProjectionEntity entity);
 
-  RoomEntity mapToEntity(Room aggregate);
+  RoomProjectionEntity mapToEntity(Room aggregate);
 
 }

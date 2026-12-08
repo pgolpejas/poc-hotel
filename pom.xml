@@ -74,7 +74,7 @@
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <sonar-maven-plugin.version>5.8.0.7211</sonar-maven-plugin.version>
+        <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <pitest-maven.version>1.30.2</pitest-maven.version>
         <pitest.skip>true</pitest.skip>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
@@ -93,7 +93,7 @@
         <liquibase.version>5.0.4</liquibase.version>
         <turkraft.springfilter.version>4.1.1</turkraft.springfilter.version>
         <javers.version>7.13.1</javers.version>
-        <hibernate-processor.version>7.4.5.Final</hibernate-processor.version>
+        <hibernate-processor.version>7.4.17.Final</hibernate-processor.version>
 
         <!-- testcontainers 2.x (renamed artifacts; Boot 3.5 manages 1.x) -->
         <testcontainers.version>2.0.5</testcontainers.version>
@@ -109,7 +109,7 @@
         <swagger.annotations.version>3.0.0</swagger.annotations.version>
 
         <!-- observability-->
-        <otel.version>2.33.1</otel.version>
+        <otel.version>2.34.0</otel.version>
         <loki-logback-appender.version>2.1.0</loki-logback-appender.version>
 
     </properties>

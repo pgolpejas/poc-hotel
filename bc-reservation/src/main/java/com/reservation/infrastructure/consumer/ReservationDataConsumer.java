@@ -52,7 +52,7 @@ public class ReservationDataConsumer {
             .guestId(UUID.fromString(requireValue(state.getGuestId(), "guestId")))
             .start(LocalDate.parse(requireValue(state.getStart(), "start")))
             .end(LocalDate.parse(requireValue(state.getEnd(), "end")))
-            .status(requireValue(state.getStatus(), "status"))
+            .status(state.getStatus() == null ? null : state.getStatus().toString())
             .build();
         this.createReservationDataCommand.createReservationData(reservation);
       }

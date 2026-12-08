@@ -62,6 +62,7 @@ public class AggregatedReservationRepositoryAdapter implements AggregatedReserva
     entity.setEnd(aggregate.getEnd());
     entity.setReservation(aggregate.getReservation());
     this.aggregatedReservationJpaRepository.save(entity);
+    this.saveMongo(aggregate);
   }
 
   @Transactional
