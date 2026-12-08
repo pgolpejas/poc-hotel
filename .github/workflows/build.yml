@@ -49,6 +49,8 @@ jobs:
           jacoco-csv-file: |
             bc-hotel/target/site/jacoco/jacoco.csv
             bc-reservation/target/site/jacoco/jacoco.csv
+            bc-masters/target/site/jacoco/jacoco.csv
+            inbox-starter/target/site/jacoco/jacoco.csv
           workflow-summary-heading: JaCoCo Test Coverage Summary
 
       - name: Log coverage percentage
