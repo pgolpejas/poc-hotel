@@ -1,0 +1,740 @@
+openapi: 3.0.3
+info:
+  title: bc-masters
+  description: API for country, administrative division, and municipality master data
+  version: 0.0.1
+servers:
+  - url: http://localhost:9082
+    description: Local
+tags:
+  - name: country
+    description: Country master data
+  - name: administrativeDivision
+    description: Administrative division master data
+  - name: municipality
+    description: Municipality master data
+paths:
+  /api/v1/countries:
+    get:
+      tags:
+        - country
+      operationId: findCountries
+      summary: Search countries
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            default: isoAlpha2
+        - $ref: '#/components/parameters/Direction'
+        - name: isoAlpha2
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{2}$'
+        - name: isoAlpha3
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{3}$'
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: A page of countries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - country
+      operationId: createCountry
+      summary: Create a country
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCountryRequest'
+      responses:
+        '201':
+          description: Country created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/countries/{countryId}:
+    parameters:
+      - name: countryId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[A-Z]{2}$'
+    get:
+      tags:
+        - country
+      operationId: getCountry
+      summary: Get a country
+      responses:
+        '200':
+          description: Country found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - country
+      operationId: updateCountry
+      summary: Update a country
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCountryRequest'
+      responses:
+        '200':
+          description: Country updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - country
+      operationId: deleteCountry
+      summary: Delete a country
+      responses:
+        '204':
+          description: Country deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/administrative-divisions:
+    get:
+      tags:
+        - administrativeDivision
+      operationId: findAdministrativeDivisions
+      summary: Search administrative divisions
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            default: id
+        - $ref: '#/components/parameters/Direction'
+        - name: countryId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{2}$'
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: divisionLevel
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: A page of administrative divisions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministrativeDivisionPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - administrativeDivision
+      operationId: createAdministrativeDivision
+      summary: Create an administrative division
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAdministrativeDivisionRequest'
+      responses:
+        '201':
+          description: Administrative division created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/administrative-divisions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UuidPathId'
+    get:
+      tags:
+        - administrativeDivision
+      operationId: getAdministrativeDivision
+      summary: Get an administrative division
+      responses:
+        '200':
+          description: Administrative division found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdministrativeDivisionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - administrativeDivision
+      operationId: updateAdministrativeDivision
+      summary: Update an administrative division
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdministrativeDivisionRequest'
+      responses:
+        '200':
+          description: Administrative division updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - administrativeDivision
+      operationId: deleteAdministrativeDivision
+      summary: Delete an administrative division
+      responses:
+        '204':
+          description: Administrative division deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/municipalities:
+    get:
+      tags:
+        - municipality
+      operationId: findMunicipalities
+      summary: Search municipalities
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            default: id
+        - $ref: '#/components/parameters/Direction'
+        - name: administrativeDivisionId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: name
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: A page of municipalities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipalityPageResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+        - municipality
+      operationId: createMunicipality
+      summary: Create a municipality
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMunicipalityRequest'
+      responses:
+        '201':
+          description: Municipality created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/municipalities/{id}:
+    parameters:
+      - $ref: '#/components/parameters/UuidPathId'
+    get:
+      tags:
+        - municipality
+      operationId: getMunicipality
+      summary: Get a municipality
+      responses:
+        '200':
+          description: Municipality found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MunicipalityResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - municipality
+      operationId: updateMunicipality
+      summary: Update a municipality
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMunicipalityRequest'
+      responses:
+        '200':
+          description: Municipality updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceIdResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+        - municipality
+      operationId: deleteMunicipality
+      summary: Delete a municipality
+      responses:
+        '204':
+          description: Municipality deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+    Direction:
+      name: direction
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/SortDirection'
+      example: ASC
+    UuidPathId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Resource conflicts with existing data
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+  schemas:
+    SortDirection:
+      type: string
+      default: ASC
+      enum:
+        - ASC
+        - DESC
+    CreateCountryRequest:
+      type: object
+      required:
+        - isoAlpha2
+        - isoAlpha3
+        - name
+        - active
+      properties:
+        isoAlpha2:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        isoAlpha3:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        active:
+          type: boolean
+    UpdateCountryRequest:
+      type: object
+      required:
+        - isoAlpha3
+        - name
+        - active
+      properties:
+        isoAlpha3:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        active:
+          type: boolean
+    CreateAdministrativeDivisionRequest:
+      type: object
+      required:
+        - countryId
+        - code
+        - name
+        - divisionLevel
+        - active
+      properties:
+        countryId:
+          type: string
+          pattern: '^[A-Z]{2}$'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '.*\S.*'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        divisionLevel:
+          type: integer
+          format: int32
+          minimum: 1
+        active:
+          type: boolean
+    UpdateAdministrativeDivisionRequest:
+      type: object
+      required:
+        - code
+        - name
+        - divisionLevel
+        - active
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '.*\S.*'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        divisionLevel:
+          type: integer
+          format: int32
+          minimum: 1
+        active:
+          type: boolean
+    CreateMunicipalityRequest:
+      type: object
+      required:
+        - administrativeDivisionId
+        - code
+        - name
+        - active
+      properties:
+        administrativeDivisionId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '.*\S.*'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        active:
+          type: boolean
+    UpdateMunicipalityRequest:
+      type: object
+      required:
+        - code
+        - name
+        - active
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+          pattern: '.*\S.*'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          pattern: '.*\S.*'
+        active:
+          type: boolean
+    CountryResponse:
+      type: object
+      required:
+        - isoAlpha2
+        - isoAlpha3
+        - name
+        - active
+        - version
+      properties:
+        isoAlpha2:
+          type: string
+        isoAlpha3:
+          type: string
+        name:
+          type: string
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int32
+    AdministrativeDivisionResponse:
+      type: object
+      required:
+        - id
+        - countryId
+        - code
+        - name
+        - divisionLevel
+        - active
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        countryId:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        divisionLevel:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int32
+    MunicipalityResponse:
+      type: object
+      required:
+        - id
+        - administrativeDivisionId
+        - code
+        - name
+        - active
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        administrativeDivisionId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        active:
+          type: boolean
+        version:
+          type: integer
+          format: int32
+    ResourceIdResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+    PageMetadata:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    CountryPageResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryResponse'
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+    AdministrativeDivisionPageResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdministrativeDivisionResponse'
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+    MunicipalityPageResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MunicipalityResponse'
+        pagination:
+          $ref: '#/components/schemas/PageMetadata'
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri

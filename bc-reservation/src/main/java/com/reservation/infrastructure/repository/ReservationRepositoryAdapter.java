@@ -9,10 +9,10 @@ import java.util.stream.Stream;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
-import com.outbox.annotation.Outbox;
 import com.reservation.domain.model.Reservation;
 import com.reservation.domain.repository.ReservationRepository;
 import com.reservation.infrastructure.repository.entity.ReservationEntity;
@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,8 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
 
   private final ReservationRepositoryMapper reservationRepositoryMapper;
 
+  private final DomainEventPublisher domainEventPublisher;
+
   private final CriteriaBuilderUtil criteriaBuilderUtil;
 
   private final JaversUtil javersUtil;
@@ -47,32 +50,55 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
   @PersistenceContext
   private final EntityManager em;
 
-  private static final String[] selectionFields = new String[]{
+  private static final String[] selectionFields = {
       ReservationEntity_.ID,
       ReservationEntity_.VERSION,
       ReservationEntity_.ROOM_TYPE_ID,
       ReservationEntity_.HOTEL_ID,
       ReservationEntity_.GUEST_ID,
       ReservationEntity_.START,
-      ReservationEntity_.END
+      ReservationEntity_.END,
+      ReservationEntity_.STATUS,
+      ReservationEntity_.CREATED_AT,
+      ReservationEntity_.CREATED_BY,
+      ReservationEntity_.UPDATED_AT,
+      ReservationEntity_.UPDATED_BY
   };
 
-  @Outbox
   @Override
+  @Transactional
   public void save(final Reservation reservation) {
-    this.reservationJpaRepository.save(this.reservationRepositoryMapper.mapToEntity(reservation));
+    final Optional<ReservationEntity> existing =
+        this.reservationJpaRepository.findAggregateById(reservation.id().value());
+    if (existing.isEmpty()) {
+      if (reservation.version() != 0) {
+        throw new ObjectOptimisticLockingFailureException(ReservationEntity.class, reservation.id().value());
+      }
+      this.reservationJpaRepository.save(this.reservationRepositoryMapper.mapToEntity(reservation));
+      this.publishEvents(reservation);
+      return;
+    }
+
+    final ReservationEntity entity = existing.get();
+    if (reservation.version() != entity.getVersion() + 1) {
+      throw new ObjectOptimisticLockingFailureException(ReservationEntity.class, reservation.id().value());
+    }
+    this.reservationRepositoryMapper.updateEntity(reservation, entity);
+    this.reservationJpaRepository.save(entity);
+    this.publishEvents(reservation);
   }
 
-  @Outbox
   @Override
+  @Transactional
   public void delete(final Reservation reservation) {
-    this.reservationJpaRepository.deleteByPK(reservation.id());
+    this.reservationJpaRepository.deleteByPK(reservation.id().value());
+    this.publishEvents(reservation);
   }
 
   @Transactional
   @Override
   public Optional<Reservation> findById(final UUID id) {
-    return this.reservationJpaRepository.findAggregateById(id);
+    return this.reservationJpaRepository.findAggregateById(id).map(this.reservationRepositoryMapper::mapToAggregate);
   }
 
   @Transactional
@@ -123,6 +149,10 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
             .build())
         .data(reservations)
         .build();
+  }
+
+  private void publishEvents(final Reservation reservation) {
+    reservation.domainEvents().forEach(this.domainEventPublisher::publish);
   }
 
   @Override

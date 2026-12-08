@@ -1,11 +1,10 @@
 package com.reservation.domain.usecase;
 
-import com.reservation.domain.model.Reservation;
-import jakarta.validation.Valid;
+import com.reservation.domain.model.ReservationCandidate;
 import org.springframework.validation.annotation.Validated;
 
 @Validated
 public interface CreateReservationCommand {
 
-  void createReservation(@Valid Reservation reservation);
+  void createReservation(ReservationCandidate candidate);
 }

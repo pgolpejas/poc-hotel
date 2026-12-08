@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "AdministrativeDivisionEvent",
+  "namespace": "com.masters.event.v1",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string" },
+    { "name": "aggregateId", "type": "string" },
+    { "name": "occurredOn", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "triggeredBy", "type": "string" },
+    { "name": "version", "type": "int" },
+    {
+      "name": "changes",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "AdministrativeDivisionFieldChange",
+          "fields": [
+            { "name": "field", "type": "string" },
+            { "name": "oldValue", "type": ["null", "string"], "default": null },
+            { "name": "newValue", "type": ["null", "string"], "default": null }
+          ]
+        }
+      },
+      "default": []
+    },
+    { "name": "traits", "type": ["null", { "type": "map", "values": "string" }], "default": null },
+    {
+      "name": "state",
+      "type": [
+        "null",
+        {
+          "type": "record",
+          "name": "AdministrativeDivisionState",
+          "fields": [
+            { "name": "id", "type": ["null", "string"], "default": null },
+            { "name": "countryId", "type": ["null", "string"], "default": null },
+            { "name": "code", "type": ["null", "string"], "default": null },
+            { "name": "name", "type": ["null", "string"], "default": null },
+            { "name": "divisionLevel", "type": ["null", "int"], "default": null },
+            { "name": "active", "type": ["null", "boolean"], "default": null }
+          ]
+        }
+      ],
+      "default": null
+    }
+  ]
+}

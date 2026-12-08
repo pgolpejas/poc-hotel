@@ -3,6 +3,7 @@ package com.hotel.infrastructure.repository;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
@@ -12,7 +13,6 @@ import com.hotel.infrastructure.entity.RoomEntity;
 import com.hotel.infrastructure.entity.RoomEntity_;
 import com.hotel.infrastructure.repository.jpa.RoomJpaRepository;
 import com.hotel.infrastructure.repository.mapper.RoomRepositoryMapper;
-import com.outbox.annotation.Outbox;
 import com.turkraft.springfilter.converter.FilterSpecification;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,8 @@ public class RoomRepositoryAdapter implements RoomRepository {
 
     private final RoomRepositoryMapper roomRepositoryMapper;
 
+    private final DomainEventPublisher domainEventPublisher;
+
     private final CriteriaBuilderUtil criteriaBuilderUtil;
 
     private final JaversUtil javersUtil;
@@ -47,7 +50,7 @@ public class RoomRepositoryAdapter implements RoomRepository {
     @PersistenceContext
     private final EntityManager em;
 
-    private static final String[] selectionFields = new String[]{
+    private static final String[] selectionFields = {
             RoomEntity_.ID,
             RoomEntity_.VERSION,
             RoomEntity_.ROOM_TYPE_ID,
@@ -55,25 +58,47 @@ public class RoomRepositoryAdapter implements RoomRepository {
             RoomEntity_.NAME,
             RoomEntity_.FLOOR,
             RoomEntity_.ROOM_NUMBER,
-            RoomEntity_.AVAILABLE
+            RoomEntity_.AVAILABLE,
+            RoomEntity_.CREATED_AT,
+            RoomEntity_.CREATED_BY,
+            RoomEntity_.UPDATED_AT,
+            RoomEntity_.UPDATED_BY
     };
 
-    @Outbox
     @Override
+    @Transactional
     public void save(final Room room) {
-        this.roomJpaRepository.save(this.roomRepositoryMapper.mapToEntity(room));
+        final Optional<RoomEntity> existing = this.roomJpaRepository.findAggregateById(room.id().value());
+        if (existing.isEmpty()) {
+            if (room.version() != 0) {
+                throw new ObjectOptimisticLockingFailureException(RoomEntity.class, room.id().value());
+            }
+            this.roomJpaRepository.save(this.roomRepositoryMapper.mapToEntity(room));
+            this.publishEvents(room);
+            return;
+        }
+
+        final RoomEntity entity = existing.get();
+        if (room.version() != entity.getVersion() + 1) {
+            throw new ObjectOptimisticLockingFailureException(RoomEntity.class, room.id().value());
+        }
+        // Keep JPA's @Version value managed by the provider while copying domain state.
+        this.roomRepositoryMapper.updateEntity(room, entity);
+        this.roomJpaRepository.save(entity);
+        this.publishEvents(room);
     }
 
-    @Outbox
     @Override
+    @Transactional
     public void delete(final Room room) {
-        this.roomJpaRepository.deleteByPK(room.id());
+        this.roomJpaRepository.deleteByPK(room.id().value());
+        this.publishEvents(room);
     }
 
     @Transactional
     @Override
     public Optional<Room> findById(final UUID id) {
-        return this.roomJpaRepository.findAggregateById(id);
+        return this.roomJpaRepository.findAggregateById(id).map(this.roomRepositoryMapper::mapToAggregate);
     }
 
     @Transactional
@@ -91,7 +116,7 @@ public class RoomRepositoryAdapter implements RoomRepository {
     @Transactional
     @Override
     public Optional<Room> findByUK(UUID hotelId, Integer roomTypeId, final int floor, final String roomNumber) {
-        return this.roomJpaRepository.findByUK(hotelId, roomTypeId, floor, roomNumber);
+        return this.roomJpaRepository.findByUK(hotelId, roomTypeId, floor, roomNumber).map(this.roomRepositoryMapper::mapToAggregate);
     }
 
     @Override
@@ -136,6 +161,10 @@ public class RoomRepositoryAdapter implements RoomRepository {
                         .build())
                 .data(roomTypeInventories)
                 .build();
+    }
+
+    private void publishEvents(final Room room) {
+        room.domainEvents().forEach(this.domainEventPublisher::publish);
     }
 
     @Override

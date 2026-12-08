@@ -3,7 +3,6 @@ package com.reservation.infrastructure.repository.jpa;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.reservation.domain.model.Reservation;
 import com.reservation.infrastructure.repository.entity.ReservationEntity;
 import jakarta.persistence.LockModeType;
 import org.javers.spring.annotation.JaversSpringDataAuditable;
@@ -25,19 +24,12 @@ public interface ReservationJpaRepository extends JpaRepository<ReservationEntit
   boolean existsByPK(UUID id);
 
   @Query("""
-      select new com.reservation.domain.model.Reservation(r.id
-      , r.version
-      , r.roomTypeId
-      , r.hotelId
-      , r.guestId
-      , r.start
-      , r.end
-      , r.status)
+      select r
       from ReservationEntity r
       where r.id = :id
       """)
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  Optional<Reservation> findAggregateById(UUID id);
+  Optional<ReservationEntity> findAggregateById(UUID id);
 
   @Modifying
   @Query("delete from ReservationEntity where id = :id")

@@ -1,22 +1,21 @@
 package com.hotel.infrastructure.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.openapi.model.CriteriaRequestDto;
 import com.hotel.openapi.model.HotelDto;
 import com.hotel.openapi.model.HotelListResponse;
 import com.hotel.openapi.model.HotelPaginationResponse;
+import com.hotel.openapi.model.Pagination;
 import com.hotel.utils.BaseITTest;
+import com.hotel.utils.MasterDataFixtures;
 import com.hotel.utils.RequestUtils;
-import com.outbox.data.OutboxEntity;
-import com.outbox.data.OutboxRepository;
-import com.outbox.data.SnapshotEntity;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +29,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 @AutoConfigureTestRestTemplate
@@ -51,12 +51,12 @@ class HotelControllerIT extends BaseITTest {
   protected TestRestTemplate restTemplate;
 
   @Autowired
-  @Qualifier("outboxSnapshotRepository")
-  private OutboxRepository<SnapshotEntity> outboxSnapshotRepository;
+  private JdbcTemplate jdbcTemplate;
 
-  @Autowired
-  @Qualifier("outboxDomainRepository")
-  private OutboxRepository<OutboxEntity> outboxDomainRepository;
+  @BeforeEach
+  void seedMasterData() {
+    MasterDataFixtures.seed(this.jdbcTemplate);
+  }
 
   @Nested
   class FindById {
@@ -73,7 +73,9 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
+      assertThat(answer).usingRecursiveComparison().isEqualTo(new HotelDto()
+          .id(UUID.fromString(hotelId)).version(0).name("HOTEL_1").address("ADDRESS_1").city("CITY_1")
+          .state("STATE_1").country("COUNTRY_1").postalCode("56789"));
     }
 
     @Test
@@ -104,7 +106,13 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelPaginationResponse answer = response.getBody();
-      assertThat(answer).as("hotels").isNotNull();
+      assertThat(answer).isNotNull();
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new HotelDto().id(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).version(0)
+              .name("HOTEL_1").address("ADDRESS_1").city("CITY_1").state("STATE_1")
+              .country("COUNTRY_1").postalCode("56789"));
     }
 
     @Test
@@ -122,7 +130,12 @@ class HotelControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       assertThat(answer).as("hotels").isNotNull();
-      assertThat(answer.getData()).as("hotels").hasSize(1);
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new HotelDto().id(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).version(0)
+              .name("HOTEL_1").address("ADDRESS_1").city("CITY_1").state("STATE_1")
+              .country("COUNTRY_1").postalCode("56789"));
 
     }
 
@@ -140,6 +153,8 @@ class HotelControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       assertThat(answer).as("hotels").isNotNull();
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(0L));
       assertThat(answer.getData()).as("hotels").isEmpty();
     }
   }
@@ -172,7 +187,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.randomUUID();
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -180,16 +195,10 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
+      assertThat(answer).usingRecursiveComparison().isEqualTo(hotelDTO);
 
-      await().atMost(1, TimeUnit.SECONDS)
-          .until(() -> HotelControllerIT.this.outboxDomainRepository
-              .findByAggregateId(answer.getId().toString()).stream()
-              .allMatch(outboxEntity -> outboxEntity.getPublishedAt() != null));
-      await().atMost(1, TimeUnit.SECONDS)
-          .until(() -> HotelControllerIT.this.outboxSnapshotRepository
-              .findByAggregateId(answer.getId().toString()).stream()
-              .allMatch(outboxEntity -> outboxEntity.getPublishedAt() != null));
+      HotelControllerIT.this.assertOutboxEvent(
+          "hotel-out-0", "HotelCreated", "Hotel", answer.getId().toString());
     }
 
     @Test
@@ -197,7 +206,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.randomUUID();
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("123452423424234");
+          .city("Madrid").state("MD").country("ES").postalCode("123452423424234");
 
       final ResponseEntity<ProblemDetail> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), ProblemDetail.class);
@@ -210,12 +219,25 @@ class HotelControllerIT extends BaseITTest {
     }
 
     @Test
+    void when_hotel_references_unknown_administrative_division_should_return_bad_request() {
+      final HotelDto hotelDTO = new HotelDto().id(UUID.randomUUID()).name("Hotel").address("Address")
+          .city("Madrid").state("Unknown").country("ES").postalCode("12345");
+
+      final ResponseEntity<ProblemDetail> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
+          HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), ProblemDetail.class);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getDetail()).contains("state");
+    }
+
+    @Test
     @Sql({"/sql/hotel/single.sql"})
     void when_hotel_already_exist_should_return_conflict() {
       final UUID hotelId = UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828");
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final HttpHeaders headers = new HttpHeaders();
       headers.setContentType(MediaType.APPLICATION_JSON);
@@ -238,8 +260,8 @@ class HotelControllerIT extends BaseITTest {
     @Test
     void when_hotel_not_exists_should_not_found_exception() {
       final UUID hotelId = UUID.randomUUID();
-      final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address").city("City")
-          .state("State").country("Country").postalCode("12345");
+      final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address").city("Madrid")
+          .state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.PUT, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -253,7 +275,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828");
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.PUT, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -261,9 +283,16 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
-      assertThat(answer.getName()).as("name").isEqualTo("Hotel");
-      assertThat(answer.getCity()).as("city").isEqualTo("City");
+      assertThat(answer).usingRecursiveComparison().isEqualTo(hotelDTO);
+      HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelUpdated", "Hotel", hotelId.toString());
+
+      final ResponseEntity<HotelDto> persisted = HotelControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null), HotelDto.class,
+          hotelId);
+      assertThat(persisted.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(persisted.getBody()).usingRecursiveComparison().isEqualTo(new HotelDto()
+          .id(hotelId).version(1).name("Hotel").address("Address").city("Madrid")
+          .state("MD").country("ES").postalCode("12345"));
     }
   }
 
@@ -279,6 +308,11 @@ class HotelControllerIT extends BaseITTest {
           HttpMethod.DELETE, RequestUtils.buildRequest(null, null), Void.class, hotelId);
 
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelDeleted", "Hotel", hotelId);
+      final ResponseEntity<HotelDto> deleted = HotelControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null), HotelDto.class,
+          hotelId);
+      assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -290,6 +324,20 @@ class HotelControllerIT extends BaseITTest {
 
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+  }
+
+  private void assertOutboxEvent(
+      final String binding, final String eventType, final String entityType, final String aggregateId) {
+    final List<String> headers = this.jdbcTemplate.queryForList(
+        "select headers from scs_outbox where binding_name = ? and headers like ?",
+        String.class, binding, "%" + eventType + "%");
+    assertThat(headers).hasSize(1);
+    assertThat(headers.getFirst()).contains(eventType, entityType, aggregateId,
+        "event_id", "occurred_on", "schema_version");
+    assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from scs_outbox where binding_name = ? and headers like ? "
+            + "and octet_length(payload) > 0",
+        Integer.class, binding, "%" + eventType + "%")).isEqualTo(1);
   }
 
 }

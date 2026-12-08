@@ -2,7 +2,7 @@ package com.hotel.core.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
@@ -23,10 +23,9 @@ class WebConfigurationTest {
     final JsonMapper.Builder builder = new WebConfiguration().jacksonBuilder();
     final ObjectMapper mapper = builder.build();
 
-    final String json = mapper.writeValueAsString(Map.of("when", LocalDateTime.of(2026, 12, 5, 10, 0)));
+    final String json = mapper.writeValueAsString(Map.of("when", Instant.parse("2026-12-05T10:00:00Z")));
 
-    assertThat(json).contains("2026-12-05T10:00")
-        .doesNotContain("2026-12-05T09:00:00Z")
+    assertThat(json).contains("2026-12-05T10:00:00Z")
         .contains("\n");
   }
 }

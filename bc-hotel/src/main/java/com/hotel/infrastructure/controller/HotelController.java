@@ -50,7 +50,7 @@ public class HotelController implements HotelApi {
 
   @Override
   public ResponseEntity<HotelDto> createHotel(HotelDto hotelDto) {
-    this.createHotelCommand.createHotel(this.hotelMapper.mapToAggregate(hotelDto));
+    this.createHotelCommand.createHotel(this.hotelMapper.mapToCandidate(hotelDto));
     return ResponseEntity.status(HttpStatus.CREATED).body(hotelDto);
   }
 
@@ -90,7 +90,7 @@ public class HotelController implements HotelApi {
   @Transactional
   @Override
   public ResponseEntity<HotelDto> updateHotel(HotelDto hotelDto) {
-    this.updateHotelCommand.updateHotel(this.hotelMapper.mapToAggregate(hotelDto));
+    this.updateHotelCommand.updateHotel(this.hotelMapper.mapToCandidate(hotelDto));
     return ResponseEntity.status(HttpStatus.OK).body(hotelDto);
   }
 

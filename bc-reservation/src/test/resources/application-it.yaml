@@ -69,14 +69,9 @@ spring:
 
   ######## Cloud stream Configuration  #########
   cloud:
-    # To consume domain events we need to use the function router
     function:
-      definition: functionRouter
-      routing-expression: "'handle' + headers['event_type']"
+      definition: handleHotel;handleRoom;handleReservation;handleRoomTypeInventory
     stream:
-      function:
-        routing:
-          enabled: true
       default:
         producer:
           useNativeEncoding: true
@@ -85,11 +80,9 @@ spring:
       kafka:
         binder:
           defaultBrokerPort: 19092
-
           # Disabled because schemas are registered from maven plugin
           auto-create-topics: false # Disabling this seem to override the server settings and will auto create
           auto-add-partitions: false # I wonder if its cause this is set
-
           producer-properties:
             schema.registry.url: http://localhost:8081
 
@@ -127,6 +120,13 @@ spring:
             # against the schema registry for valid production
             schema.reflection: true
 
+        bindings:
+          hotel-test-out-0:
+            producer:
+              configuration:
+                auto.register.schemas: true
+                use.latest.version: false
+
       schema-registry-client:
         endpoint: http://localhost:8081
 
@@ -135,30 +135,39 @@ spring:
       #        avro:
       #          schema-locations: classpath:asyncapi/v1/imports/*.avsc
       bindings:
-        functionRouter-in-0:
-          destination: poc.reservation.domain.v1,poc.reservation.data.v1,poc.roomTypeInventory.data.v1,poc.roomTypeInventory.domain.v1,poc.hotel.data.v1,poc.room.data.v1
+        handleHotel-in-0:
+          destination: poc.hotel.v1
           contentType: application/*+avro
-          group: group-functionRouter-consumer
-        reservation-data-out-0:
-          destination: poc.reservation.data.v1
+          group: group-reservation-hotel-projection
+        handleRoom-in-0:
+          destination: poc.room.v1
           contentType: application/*+avro
-          group: group-reservation-data-producer
-        reservation-domain-out-0:
-          destination: poc.reservation.domain.v1
+          group: group-reservation-room-projection
+        handleReservation-in-0:
+          destination: poc.reservation.v1
           contentType: application/*+avro
-          group: group-reservation-domain-producer
-        roomTypeInventory-data-out-0:
-          destination: poc.roomTypeInventory.data.v1
+          group: group-reservation-consumer
+        handleRoomTypeInventory-in-0:
+          destination: poc.roomTypeInventory.v1
           contentType: application/*+avro
-          group: group-roomTypeInventory-data-producer
-        roomTypeInventory-domain-out-0:
-          destination: poc.roomTypeInventory.domain.v1
+          group: group-roomTypeInventory-consumer
+        reservation-out-0:
+          destination: poc.reservation.v1
           contentType: application/*+avro
-          group: group-roomTypeInventory-domain-producer
-        hotel-data-test-out-0:
-          destination: poc.hotel.data.v1
+        hotel-test-out-0:
+          destination: poc.hotel.v1
           contentType: application/*+avro
-          group: group-hotel-data-test-producer
+        roomTypeInventory-out-0:
+          destination: poc.roomTypeInventory.v1
+          contentType: application/*+avro
+scs-outbox:
+  bindings:
+    inclusions:
+      - reservation-out-0
+      - roomTypeInventory-out-0
+  publishing:
+    scheduler:
+      fixed-rate: 60000
 
 
 ######## Javers Configuration  #########
@@ -183,32 +192,6 @@ javers:
     zonedDateTime: dd MMM yyyy, HH:mm:ssZ
     localDate: dd MMM yyyy
     localTime: HH:mm:ss
-
-######## Outbox Configuration  #########
-outbox:
-  enableOutboxSend: true
-  enableSnapshotSend: true
-  enableSchedule: true
-  eventBinding:
-    "[com.reservation.domain.avro.v1.ReservationCreated]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationUpdated]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationDeleted]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationSnapshot]":
-      bindingName: reservation-data-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryCreated]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryUpdated]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryDeleted]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.hotel.domain.avro.v1.HotelSnapshot]":
-      bindingName: hotel-data-test-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventorySnapshot]":
-      bindingName: roomTypeInventory-data-out-0
-
 
 ######## Observability Configuration  #########
 management:

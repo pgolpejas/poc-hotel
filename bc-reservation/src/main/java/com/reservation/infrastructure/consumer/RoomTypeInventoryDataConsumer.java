@@ -2,7 +2,7 @@ package com.reservation.infrastructure.consumer;
 
 import static com.hotel.core.domain.utils.EventHelper.EVENT_TYPE;
 
-import com.roomTypeInventory.domain.avro.v1.RoomTypeInventorySnapshot;
+import com.roomTypeInventory.event.v1.RoomTypeInventoryEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -17,10 +17,9 @@ import java.util.function.Consumer;
 public class RoomTypeInventoryDataConsumer {
 
   @Bean
-  public Consumer<Message<RoomTypeInventorySnapshot>> handleRoomTypeInventory() {
+  public Consumer<Message<RoomTypeInventoryEvent>> handleRoomTypeInventory() {
     return message -> {
-      log.info("[DATA-INPUT-HEADER-RECEIVED]: {}", message.getHeaders());
-
+      log.info("[EVENT-INPUT-HEADER-RECEIVED]: {}", message.getHeaders());
       log.info("{}: {}", message.getHeaders().get(EVENT_TYPE), message.getPayload());
     };
   }

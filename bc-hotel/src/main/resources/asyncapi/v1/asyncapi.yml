@@ -32,129 +32,65 @@ servers:
 defaultContentType: application/*+avro
 
 channels:
-  poc.hotel.data.v1:
+  poc.hotel.v1:
     publish:
-      summary: Hotel Data Event.
-      description: Hotel Data Event.
-      operationId: hotelsDataEvent
-      tags:
-        - name: Hotel
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: hotel-snapshot
+      operationId: publishHotelEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/HotelSnapshot'
-  poc.hotel.domain.v1:
+        $ref: '#/components/messages/HotelEvent'
+  poc.room.v1:
     publish:
-      summary: Hotel Domain Event.
-      description: Hotel Domain Event.
-      operationId: hotelsDomainEvent
-      tags:
-        - name: Hotel
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: hotel-domain
+      operationId: publishRoomEvent
       message:
-        oneOf:
-          - $ref: '#/components/messages/HotelCreated'
-          - $ref: '#/components/messages/HotelUpdated'
-          - $ref: '#/components/messages/HotelDeleted'
-  poc.room.domain.v1:
-    publish:
-      summary: Hotel Room Domain Event.
-      description: Hotel Room Domain Event.
-      operationId: roomsDomainEvent
-      tags:
-        - name: Room
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: room-domain
+        $ref: '#/components/messages/RoomEvent'
+  poc.masters.country.v1:
+    subscribe:
+      operationId: consumeCountryMasterData
       message:
-        oneOf:
-          - $ref: '#/components/messages/RoomCreated'
-          - $ref: '#/components/messages/RoomUpdated'
-          - $ref: '#/components/messages/RoomDeleted'
-  poc.room.data.v1:
-    publish:
-      summary: Hotel Room Data Event.
-      description: Hotel Room Data Event.
-      operationId: roomsDataEvent
-      tags:
-        - name: Room
-      bindings:
-        kafka:
-          bindingVersion: 'latest'
-          groupId: room-snapshot
+        $ref: '#/components/messages/CountryEvent'
+  poc.masters.administrativeDivision.v1:
+    subscribe:
+      operationId: consumeAdministrativeDivisionMasterData
       message:
-        oneOf:
-          - $ref: '#/components/messages/RoomSnapshot'
+        $ref: '#/components/messages/AdministrativeDivisionEvent'
+  poc.masters.municipality.v1:
+    subscribe:
+      operationId: consumeMunicipalityMasterData
+      message:
+        $ref: '#/components/messages/MunicipalityEvent'
 components:
   messages:
-    HotelSnapshot:
-      name: HotelSnapshot
-      title: HotelSnapshot event
-      summary:  HotelSnapshot event
+    HotelEvent:
+      name: HotelEvent
+      title: Hotel aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/hotel_snapshot.avsc'
-    HotelCreated:
-      name: HotelCreated
-      title: HotelCreated domain event
-      summary: HotelCreated domain event
+        $ref: 'v1/imports/hotel_event.avsc'
+    RoomEvent:
+      name: RoomEvent
+      title: Room aggregate event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/hotel_updated.avsc'
-    HotelUpdated:
-      name: HotelUpdated
-      title: HotelUpdated domain event
-      summary: HotelUpdated domain event
+        $ref: 'v1/imports/room_event.avsc'
+    CountryEvent:
+      name: CountryEvent
+      title: Master country event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/hotel_created.avsc'
-    HotelDeleted:
-      name: HotelDeleted
-      title: HotelDeleted domain event
-      summary: HotelDeleted domain event
+        $ref: 'v1/imports/country_event.avsc'
+    AdministrativeDivisionEvent:
+      name: AdministrativeDivisionEvent
+      title: Master administrative division event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/hotel_deleted.avsc'
-    RoomSnapshot:
-      name: RoomSnapshot
-      title: RoomSnapshot event
-      summary:  RoomSnapshot event
+        $ref: 'v1/imports/administrative_division_event.avsc'
+    MunicipalityEvent:
+      name: MunicipalityEvent
+      title: Master municipality event
       contentType: application/*+avro
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
-        $ref: 'v1/imports/room_snapshot.avsc'
-    RoomCreated:
-      name: RoomCreated
-      title: RoomCreated domain event
-      summary: RoomCreated domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/room_updated.avsc'
-    RoomUpdated:
-      name: RoomUpdated
-      title: RoomUpdated domain event
-      summary: RoomUpdated domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/room_created.avsc'
-    RoomDeleted:
-      name: RoomDeleted
-      title: RoomDeleted domain event
-      summary: RoomDeleted domain event
-      contentType: application/*+avro
-      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
-      payload:
-        $ref: 'v1/imports/room_deleted.avsc'
+        $ref: 'v1/imports/municipality_event.avsc'

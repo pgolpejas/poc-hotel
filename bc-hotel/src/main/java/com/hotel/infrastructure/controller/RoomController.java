@@ -49,7 +49,7 @@ public class RoomController implements RoomApi {
 
   @Override
   public ResponseEntity<RoomDto> createRoom(RoomDto roomDto) {
-    this.createRoomCommand.createRoom(this.roomMapper.mapToAggregate(roomDto));
+    this.createRoomCommand.createRoom(this.roomMapper.mapToCandidate(roomDto));
     return ResponseEntity.status(HttpStatus.CREATED).body(roomDto);
   }
 
@@ -89,7 +89,7 @@ public class RoomController implements RoomApi {
 
   @Override
   public ResponseEntity<RoomDto> updateRoom(RoomDto roomDto) {
-    this.updateRoomCommand.updateRoom(this.roomMapper.mapToAggregate(roomDto));
+    this.updateRoomCommand.updateRoom(this.roomMapper.mapToCandidate(roomDto));
     return ResponseEntity.status(HttpStatus.OK).body(roomDto);
   }
 

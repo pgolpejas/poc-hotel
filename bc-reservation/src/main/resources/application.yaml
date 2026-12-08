@@ -70,14 +70,9 @@ spring:
 
   ######## Cloud stream Configuration  #########
   cloud:
-    # To consume domain events we need to use the function router
     function:
-      definition: functionRouter
-      routing-expression: "'handle' + headers['event_type']"
+      definition: handleHotel;handleRoom;handleReservation;handleRoomTypeInventory;handleMasterCountry
     stream:
-      function:
-        routing:
-          enabled: true
       default:
         producer:
           useNativeEncoding: true
@@ -136,26 +131,43 @@ spring:
       #        avro:
       #          schema-locations: classpath:asyncapi/v1/imports/*.avsc
       bindings:
-        functionRouter-in-0:
-          destination: poc.reservation.domain.v1,poc.reservation.data.v1,poc.roomTypeInventory.data.v1,poc.roomTypeInventory.domain.v1,poc.hotel.data.v1,poc.room.data.v1
+        handleHotel-in-0:
+          destination: poc.hotel.v1
           contentType: application/*+avro
-          group: group-functionRouter-consumer
-        reservation-data-out-0:
-          destination: poc.reservation.data.v1
+          group: group-reservation-hotel-projection
+        handleRoom-in-0:
+          destination: poc.room.v1
           contentType: application/*+avro
-          group: group-reservation-data-producer
-        reservation-domain-out-0:
-          destination: poc.reservation.domain.v1
+          group: group-reservation-room-projection
+        handleReservation-in-0:
+          destination: poc.reservation.v1
           contentType: application/*+avro
-          group: group-reservation-domain-producer
-        roomTypeInventory-data-out-0:
-          destination: poc.roomTypeInventory.data.v1
+          group: group-reservation-consumer
+        handleRoomTypeInventory-in-0:
+          destination: poc.roomTypeInventory.v1
           contentType: application/*+avro
-          group: group-roomTypeInventory-data-producer
-        roomTypeInventory-domain-out-0:
-          destination: poc.roomTypeInventory.domain.v1
+          group: group-roomTypeInventory-consumer
+        handleMasterCountry-in-0:
+          destination: poc.masters.country.v1
           contentType: application/*+avro
-          group: group-roomTypeInventory-domain-producer
+          group: group-reservation-master-country-consumer
+          consumer:
+            startOffset: earliest
+        reservation-out-0:
+          destination: poc.reservation.v1
+          contentType: application/*+avro
+        roomTypeInventory-out-0:
+          destination: poc.roomTypeInventory.v1
+          contentType: application/*+avro
+
+scs-outbox:
+  bindings:
+    inclusions:
+      - reservation-out-0
+      - roomTypeInventory-out-0
+  publishing:
+    scheduler:
+      fixed-rate: 3000
 
 ######## Javers Configuration  #########
 javers:
@@ -179,30 +191,6 @@ javers:
     zonedDateTime: dd MMM yyyy, HH:mm:ssZ
     localDate: dd MMM yyyy
     localTime: HH:mm:ss
-
-######## Outbox Configuration  #########
-outbox:
-  enableOutboxSend: true
-  enableSnapshotSend: true
-  enableSchedule: true
-  eventBinding:
-    "[com.reservation.domain.avro.v1.ReservationCreated]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationUpdated]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationDeleted]":
-      bindingName: reservation-domain-out-0
-    "[com.reservation.domain.avro.v1.ReservationSnapshot]":
-      bindingName: reservation-data-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryCreated]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryUpdated]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventoryDeleted]":
-      bindingName: roomTypeInventory-domain-out-0
-    "[com.roomTypeInventory.domain.avro.v1.RoomTypeInventorySnapshot]":
-      bindingName: roomTypeInventory-data-out-0
-
 
 ######## Observability Configuration  #########
 management:
@@ -259,7 +247,6 @@ logging:
     org.apache.kafka.clients.consumer.internals.ConsumerCoordinator: WARN
     org.apache.kafka.clients.Metadata: WARN
     com.reservation: INFO
-    com.outbox: OFF
     org.hibernate.orm.jdbc.bind: TRACE
     io.confluent.kafka: INFO
     # Enable logging for Spring Data Redis

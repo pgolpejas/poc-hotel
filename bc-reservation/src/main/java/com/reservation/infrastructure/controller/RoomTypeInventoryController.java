@@ -50,7 +50,7 @@ public class RoomTypeInventoryController implements RoomTypeInventoryApi {
   @Override
   public ResponseEntity<RoomTypeInventoryDto> createRoomTypeInventory(RoomTypeInventoryDto roomTypeInventoryDto) {
     this.createRoomTypeInventoryCommand
-        .createRoomTypeInventory(this.roomTypeInventoryMapper.mapToAggregate(roomTypeInventoryDto));
+        .createRoomTypeInventory(this.roomTypeInventoryMapper.mapToCandidate(roomTypeInventoryDto));
     return ResponseEntity.status(HttpStatus.CREATED).body(roomTypeInventoryDto);
   }
 
@@ -91,7 +91,7 @@ public class RoomTypeInventoryController implements RoomTypeInventoryApi {
   @Override
   public ResponseEntity<RoomTypeInventoryDto> updateRoomTypeInventory(RoomTypeInventoryDto roomTypeInventoryDto) {
     this.updateRoomTypeInventoryCommand
-        .updateRoomTypeInventory(this.roomTypeInventoryMapper.mapToAggregate(roomTypeInventoryDto));
+        .updateRoomTypeInventory(this.roomTypeInventoryMapper.mapToCandidate(roomTypeInventoryDto));
     return ResponseEntity.status(HttpStatus.OK).body(roomTypeInventoryDto);
   }
 

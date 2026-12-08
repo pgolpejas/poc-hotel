@@ -3,3 +3,7 @@ databaseChangeLog:
       file: classpath*:db/changelog/changes/0000000000000-initial-database.xml
   - include:
       file: classpath*:db/changelog/changes/0000000000000-initial-master-data.xml
+  - include:
+      file: classpath*:db/changelog/changes/0000000000001-aggregate-metadata.xml
+  - include:
+      file: classpath*:db/changelog/changes/0000000000002-scs-outbox.xml

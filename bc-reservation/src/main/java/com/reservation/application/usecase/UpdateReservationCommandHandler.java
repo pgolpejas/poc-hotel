@@ -2,51 +2,61 @@ package com.reservation.application.usecase;
 
 import com.reservation.domain.exception.ReservationNotFoundException;
 import com.reservation.domain.model.Reservation;
+import com.reservation.domain.model.ReservationCandidate;
+import com.reservation.domain.id.reservation.GuestId;
+import com.reservation.domain.id.reservation.ReservationDates;
+import com.reservation.domain.id.reservation.ReservationStatus;
 import com.reservation.domain.repository.ReservationRepository;
 import com.reservation.domain.repository.RoomTypeInventoryRepository;
 import com.reservation.domain.usecase.UpdateReservationCommand;
+import com.reservation.infrastructure.repository.mapper.ReservationRepositoryMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
 public class UpdateReservationCommandHandler implements UpdateReservationCommand {
 
-	private final ReservationRepository reservationRepository;
-	private final RoomTypeInventoryRepository roomTypeInventoryRepository;
+  private static final String SYSTEM_USER = "system";
 
-	@Transactional
-	@Override
-	public void updateReservation(final Reservation reservation) {
+  private final ReservationRepository reservationRepository;
+  private final RoomTypeInventoryRepository roomTypeInventoryRepository;
+  private final ReservationRepositoryMapper reservationRepositoryMapper;
 
-		final Optional<Reservation> optionalReservation = this.reservationRepository.findById(reservation.id());
+  @Transactional
+  @Override
+  public void updateReservation(final ReservationCandidate candidate) {
 
-		if (optionalReservation.isEmpty()) {
-			throw new ReservationNotFoundException("Reservation with id %s not found", reservation.id().toString());
-		} else {
-			final Reservation aggregate = optionalReservation.get();
+    final Optional<Reservation> optionalReservation = this.reservationRepository.findById(candidate.id());
 
-			if (!reservation.start().isEqual(aggregate.start()) || !reservation.end().isEqual(aggregate.end())) {
-				this.roomTypeInventoryRepository.findByReservationDates(aggregate.hotelId(), aggregate.roomTypeId(),
-						aggregate.start(), aggregate.end()).forEach(roomTypeInventory -> {
-							roomTypeInventory.update(roomTypeInventory.totalInventory() + 1,
-									roomTypeInventory.totalReserved() - 1);
-							this.roomTypeInventoryRepository.save(roomTypeInventory);
-						});
+    if (optionalReservation.isEmpty()) {
+      throw new ReservationNotFoundException("Reservation with id %s not found", candidate.id().toString());
+    }
+    final Reservation aggregate = optionalReservation.get();
 
-				this.roomTypeInventoryRepository.findByReservationDates(reservation.hotelId(), reservation.roomTypeId(),
-						reservation.start(), reservation.end()).forEach(roomTypeInventory -> {
-							roomTypeInventory.update(roomTypeInventory.totalInventory() - 1,
-									roomTypeInventory.totalReserved() + 1);
-							this.roomTypeInventoryRepository.save(roomTypeInventory);
-						});
-			}
+    final ReservationDates newDates = new ReservationDates(candidate.start(), candidate.end());
 
-			aggregate.update(reservation);
-			this.reservationRepository.save(aggregate);
-		}
-	}
+    if (aggregate.datesChanged(newDates)) {
+      this.roomTypeInventoryRepository
+          .findByReservationDates(aggregate.hotelId().value(), aggregate.roomTypeId(),
+              aggregate.dates().start(), aggregate.dates().end())
+          .forEach(roomTypeInventory -> roomTypeInventory.releaseOne(Instant.now(), SYSTEM_USER)
+              .ifPresent(this.roomTypeInventoryRepository::save));
+
+      this.roomTypeInventoryRepository
+          .findByReservationDates(candidate.hotelId(), candidate.roomTypeId(), candidate.start(),
+              candidate.end())
+          .forEach(roomTypeInventory -> roomTypeInventory.reserveOne(Instant.now(), SYSTEM_USER)
+              .ifPresent(this.roomTypeInventoryRepository::save));
+    }
+
+    aggregate.update(candidate.roomTypeId(), new GuestId(candidate.guestId()), newDates,
+        candidate.status() == null ? null : new ReservationStatus(candidate.status()),
+        Instant.now(), SYSTEM_USER)
+      .ifPresent(this.reservationRepository::save);
+  }
 }

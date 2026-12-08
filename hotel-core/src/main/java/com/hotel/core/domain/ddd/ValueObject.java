@@ -1,5 +1,13 @@
 package com.hotel.core.domain.ddd;
 
-public interface ValueObject {
+/**
+ * Value object contract: exposes its semantic value. Validation happens in the
+ * compact constructor of each implementation.
+ *
+ * @param <T> native value type
+ */
+public interface ValueObject<T> {
+
+  T value();
 
 }

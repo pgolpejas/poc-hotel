@@ -1,6 +1,7 @@
 package com.reservation.infrastructure.controller.mapper;
 
 import com.reservation.domain.model.RoomTypeInventory;
+import com.reservation.domain.model.RoomTypeInventoryCandidate;
 import com.reservation.openapi.model.RoomTypeInventoryDto;
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
@@ -12,7 +13,20 @@ import org.mapstruct.Mapper;
     componentModel = "spring")
 public interface RoomTypeInventoryMapper {
 
-  RoomTypeInventoryDto mapToDTO(RoomTypeInventory aggregate);
+  default RoomTypeInventoryDto mapToDTO(final RoomTypeInventory aggregate) {
+    if (aggregate == null) {
+      return null;
+    }
 
-  RoomTypeInventory mapToAggregate(RoomTypeInventoryDto entity);
+    return new RoomTypeInventoryDto()
+        .id(aggregate.id().value())
+        .version(aggregate.version())
+        .hotelId(aggregate.hotelId().value())
+        .roomTypeId(aggregate.roomTypeId())
+        .roomTypeInventoryDate(aggregate.date().value())
+        .totalInventory(Math.toIntExact(aggregate.totalInventory()))
+        .totalReserved(Math.toIntExact(aggregate.totalReserved()));
+  }
+
+  RoomTypeInventoryCandidate mapToCandidate(RoomTypeInventoryDto entity);
 }

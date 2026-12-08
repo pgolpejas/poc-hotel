@@ -1,0 +1,82 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+  <changeSet author="user" id="0000000000003-1">
+    <createTable tableName="master_country_projection">
+      <column name="id" type="VARCHAR(2)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_master_country_projection"/>
+      </column>
+      <column name="iso_alpha3" type="VARCHAR(3)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <createIndex tableName="master_country_projection" indexName="idx_master_country_projection_alpha3">
+      <column name="iso_alpha3"/>
+    </createIndex>
+  </changeSet>
+
+  <changeSet author="user" id="0000000000003-2">
+    <createTable tableName="master_administrative_division_projection">
+      <column name="id" type="VARCHAR(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_master_division_projection"/>
+      </column>
+      <column name="country_id" type="VARCHAR(2)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="code" type="VARCHAR(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="division_level" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <createIndex tableName="master_administrative_division_projection" indexName="idx_master_division_projection_country">
+      <column name="country_id"/>
+    </createIndex>
+  </changeSet>
+
+  <changeSet author="user" id="0000000000003-3">
+    <createTable tableName="master_municipality_projection">
+      <column name="id" type="VARCHAR(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_master_municipality_projection"/>
+      </column>
+      <column name="administrative_division_id" type="VARCHAR(36)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="code" type="VARCHAR(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="VARCHAR(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="BOOLEAN">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="INTEGER">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <createIndex tableName="master_municipality_projection" indexName="idx_master_municipality_projection_division">
+      <column name="administrative_division_id"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

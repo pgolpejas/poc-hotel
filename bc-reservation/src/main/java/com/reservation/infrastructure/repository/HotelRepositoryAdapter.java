@@ -30,6 +30,11 @@ public class HotelRepositoryAdapter implements HotelRepository {
   }
 
   @Override
+  public void deleteById(final UUID id) {
+    this.hotelRedisRepository.deleteById(id);
+  }
+
+  @Override
   public Optional<Hotel> findById(final UUID id) {
     return this.hotelRedisRepository.findById(id).map(this.hotelRepositoryMapper::mapToAggregate);
   }

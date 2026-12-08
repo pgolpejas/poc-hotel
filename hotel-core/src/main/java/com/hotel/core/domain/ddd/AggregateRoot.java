@@ -1,37 +1,39 @@
 package com.hotel.core.domain.ddd;
 
-import lombok.EqualsAndHashCode;
-import lombok.RequiredArgsConstructor;
-import lombok.ToString;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-@RequiredArgsConstructor
-@EqualsAndHashCode
-@ToString
-public abstract class AggregateRoot {
+/**
+ * Generic aggregate root following the snapshot pattern: carries a typed id
+ * and an always-present, unmodifiable list of domain events.
+ *
+ * @param <I> aggregate id type implementing {@link AggregateRootId}
+ */
+public abstract class AggregateRoot<I extends AggregateRootId<?>> {
 
-  @EqualsAndHashCode.Exclude
-  @ToString.Exclude
-  private List<DomainEvent> domainEvents;
+  private List<DomainEvent> domainEvents = Collections.emptyList();
 
-  protected void registerEvent(final DomainEvent event) {
+  /** Typed identity of the aggregate. */
+  public abstract I id();
 
-    if (this.domainEvents == null) {
-      this.domainEvents = new ArrayList<>(1);
-    }
-    this.domainEvents.add(event);
+  /** Kept for the outbox pre-processor contract ({@code getAggregateId}). */
+  public String getAggregateId() {
+    return String.valueOf(this.id().value());
   }
 
-  public List<DomainEvent> domainEvents() {
-
-    if (this.domainEvents == null) {
-      return List.of();
-    }
+  public final List<DomainEvent> domainEvents() {
     return Collections.unmodifiableList(this.domainEvents);
   }
 
-  public abstract String getAggregateId();
+  protected final void registerEvent(final DomainEvent event) {
+    final List<DomainEvent> copy = new ArrayList<>(this.domainEvents);
+    copy.add(event);
+    this.domainEvents = Collections.unmodifiableList(copy);
+  }
+
+  /** Restores the aggregate with an initial event list (persistence path). */
+  protected final void registerEvents(final List<DomainEvent> events) {
+    this.domainEvents = Collections.unmodifiableList(events == null ? List.of() : List.copyOf(events));
+  }
 }

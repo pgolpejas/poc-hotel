@@ -1,0 +1,124 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+  <changeSet author="poc-hotel" id="0000000000000-1">
+    <createTable tableName="country">
+      <column name="iso_alpha2" type="varchar(2)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_country"/>
+      </column>
+      <column name="iso_alpha3" type="varchar(3)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="varchar(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="boolean" defaultValueBoolean="true">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="integer" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addUniqueConstraint tableName="country" columnNames="iso_alpha3"
+                         constraintName="uk_country_iso_alpha3"/>
+
+    <createTable tableName="administrative_division">
+      <column name="id" type="uuid">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_administrative_division"/>
+      </column>
+      <column name="country_id" type="varchar(2)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="code" type="varchar(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="varchar(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="division_level" type="integer">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="boolean" defaultValueBoolean="true">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="integer" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="administrative_division" baseColumnNames="country_id"
+                             referencedTableName="country" referencedColumnNames="iso_alpha2"
+                             constraintName="fk_administrative_division_country" onDelete="RESTRICT"/>
+    <addUniqueConstraint tableName="administrative_division" columnNames="country_id,code"
+                         constraintName="uk_administrative_division_country_code"/>
+    <sql>ALTER TABLE administrative_division
+      ADD CONSTRAINT ck_administrative_division_level CHECK (division_level &gt; 0)
+    </sql>
+    <createIndex tableName="administrative_division" indexName="idx_administrative_division_country">
+      <column name="country_id"/>
+    </createIndex>
+
+    <createTable tableName="municipality">
+      <column name="id" type="uuid">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_municipality"/>
+      </column>
+      <column name="administrative_division_id" type="uuid">
+        <constraints nullable="false"/>
+      </column>
+      <column name="code" type="varchar(32)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="name" type="varchar(150)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="active" type="boolean" defaultValueBoolean="true">
+        <constraints nullable="false"/>
+      </column>
+      <column name="version" type="integer" defaultValueNumeric="0">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <addForeignKeyConstraint baseTableName="municipality" baseColumnNames="administrative_division_id"
+                             referencedTableName="administrative_division" referencedColumnNames="id"
+                             constraintName="fk_municipality_administrative_division" onDelete="RESTRICT"/>
+    <addUniqueConstraint tableName="municipality" columnNames="administrative_division_id,code"
+                         constraintName="uk_municipality_division_code"/>
+    <createIndex tableName="municipality" indexName="idx_municipality_administrative_division">
+      <column name="administrative_division_id"/>
+    </createIndex>
+  </changeSet>
+  <changeSet author="poc-hotel" id="0000000000000-2">
+    <createTable tableName="SCS_OUTBOX">
+      <column name="ID" type="varchar(36)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_scs_outbox"/>
+      </column>
+      <column name="BINDING_NAME" type="varchar(256)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="CAPTURED_AT" type="timestamp">
+        <constraints nullable="false"/>
+      </column>
+      <column name="DESTINATION" type="varchar(256)">
+        <constraints nullable="false"/>
+      </column>
+      <column name="HEADERS" type="text">
+        <constraints nullable="false"/>
+      </column>
+      <column name="PAYLOAD" type="bytea">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+    <createIndex tableName="SCS_OUTBOX" indexName="idx_scs_outbox_captured_at">
+      <column name="CAPTURED_AT"/>
+    </createIndex>
+
+    <createTable tableName="shedlock">
+      <column name="name" type="varchar(64)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="pk_shedlock"/>
+      </column>
+      <column name="lock_until" type="timestamp(3)"/>
+      <column name="locked_at" type="timestamp(3)"/>
+      <column name="locked_by" type="varchar(255)"/>
+    </createTable>
+  </changeSet>
+</databaseChangeLog>

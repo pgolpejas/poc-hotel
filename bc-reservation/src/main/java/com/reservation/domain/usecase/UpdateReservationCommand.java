@@ -1,8 +1,10 @@
 package com.reservation.domain.usecase;
 
-import com.reservation.domain.model.Reservation;
+import com.reservation.domain.model.ReservationCandidate;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 public interface UpdateReservationCommand {
 
-	void updateReservation(Reservation reservation);
+  void updateReservation(ReservationCandidate candidate);
 }

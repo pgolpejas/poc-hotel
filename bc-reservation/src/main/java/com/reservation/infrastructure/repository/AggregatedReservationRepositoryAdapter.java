@@ -68,6 +68,7 @@ public class AggregatedReservationRepositoryAdapter implements AggregatedReserva
   @Override
   public void deleteById(UUID id) {
     this.aggregatedReservationJpaRepository.deleteById(id);
+    this.aggregatedReservationMongoRepository.deleteById(id);
   }
 
   @Override

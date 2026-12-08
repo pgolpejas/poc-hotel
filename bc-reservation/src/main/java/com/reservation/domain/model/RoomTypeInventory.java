@@ -2,154 +2,174 @@ package com.reservation.domain.model;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDate;
-import java.util.UUID;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 import com.hotel.core.domain.ddd.AggregateRoot;
-import com.hotel.core.domain.ddd.DomainError;
-import com.hotel.core.domain.utils.ValidationUtils;
-import com.reservation.domain.event.RoomTypeInventoryDomainEvent.RoomTypeInventoryCreatedEvent;
-import com.reservation.domain.event.RoomTypeInventoryDomainEvent.RoomTypeInventoryDeletedEvent;
-import com.reservation.domain.event.RoomTypeInventoryDomainEvent.RoomTypeInventoryUpdatedEvent;
-import jakarta.validation.constraints.PositiveOrZero;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.EqualsAndHashCode;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import com.hotel.core.domain.ddd.AggregateDomainEvent;
+import com.hotel.core.domain.ddd.AggregateFieldChange;
+import com.hotel.core.domain.ddd.DomainValidator;
+import com.hotel.core.domain.ddd.Metadata;
+import com.reservation.domain.error.InvalidRoomTypeInventoryError;
+import com.reservation.domain.event.RoomTypeInventoryState;
+import com.reservation.domain.id.inventory.InventoryDate;
+import com.reservation.domain.id.inventory.InventoryUnits;
+import com.reservation.domain.id.inventory.RoomTypeInventoryId;
+import com.reservation.domain.id.reservation.HotelRefId;
 
-@Getter
-@EqualsAndHashCode(callSuper = false)
-@NoArgsConstructor(access = AccessLevel.PRIVATE)
-@SuppressWarnings({"java:S107"})
-public class RoomTypeInventory extends AggregateRoot implements Serializable {
+/**
+ * Immutable RoomTypeInventory aggregate (snapshot pattern). Transitions
+ * returning {@link Optional#empty()} are no-ops and emit no event.
+ */
+public final class RoomTypeInventory extends AggregateRoot<RoomTypeInventoryId> implements Serializable {
+
+  private static final String ENTITY_TYPE = "RoomTypeInventory";
 
   @Serial
-  private static final long serialVersionUID = 7611233896070437504L;
+  private static final long serialVersionUID = 7619183896070437504L;
 
-  private RoomTypeInventoryId id;
+  public record Details(
+      HotelRefId hotelId,
+      Integer roomTypeId,
+      InventoryDate date,
+      InventoryUnits totalInventory,
+      InventoryUnits totalReserved) {
 
-  private int version;
+    public Details {
+      DomainValidator.aggregate(InvalidRoomTypeInventoryError::new)
+          .notNull("hotelId", hotelId)
+          .notNull("roomTypeId", roomTypeId)
+          .notNull("date", date)
+          .notNull("totalInventory", totalInventory)
+          .notNull("totalReserved", totalReserved)
+          .validate();
+    }
+  }
 
-  private Integer roomTypeId;
+  private final RoomTypeInventoryId id;
+  private final int version;
+  private final HotelRefId hotelId;
+  private final Integer roomTypeId;
+  private final InventoryDate date;
+  private final InventoryUnits totalInventory;
+  private final InventoryUnits totalReserved;
+  private final Metadata metadata;
 
-  private HotelId hotelId;
-
-  private LocalDate roomTypeInventoryDate;
-
-  @PositiveOrZero
-  private long totalInventory;
-
-  @PositiveOrZero
-  private long totalReserved;
-
-  @Builder
-  public RoomTypeInventory(final UUID id,
-      final int version,
-      final Integer roomTypeId,
-      final UUID hotelId,
-      final LocalDate roomTypeInventoryDate,
-      @PositiveOrZero final long totalInventory,
-      @PositiveOrZero final long totalReserved) {
-
-    this.id = new RoomTypeInventoryId(id);
+  private RoomTypeInventory(
+      final RoomTypeInventoryId id, final int version, final Details details, final Metadata metadata) {
+    if (details == null) {
+      throw new InvalidRoomTypeInventoryError(List.of("details can not be null"));
+    }
+    DomainValidator.aggregate(InvalidRoomTypeInventoryError::new)
+        .notNull("id", id)
+        .nonNegative("version", version)
+        .notNull("metadata", metadata)
+        .validate();
+    this.id = id;
     this.version = version;
-    this.roomTypeId = roomTypeId;
-    this.hotelId = new HotelId(hotelId);
-    this.roomTypeInventoryDate = roomTypeInventoryDate;
-    this.totalInventory = totalInventory;
-    this.totalReserved = totalReserved;
-
-    commonValidations(this);
-
+    this.hotelId = details.hotelId();
+    this.roomTypeId = details.roomTypeId();
+    this.date = details.date();
+    this.totalInventory = details.totalInventory();
+    this.totalReserved = details.totalReserved();
+    this.metadata = metadata;
   }
 
-  public static RoomTypeInventory create(final RoomTypeInventory roomTypeInventory) {
-
-    // Common domain validations to this action (include db validations)
-    commonValidations(roomTypeInventory);
-
-    final RoomTypeInventory newAggregate = RoomTypeInventory.builder()
-        .id(roomTypeInventory.id())
-        .hotelId(roomTypeInventory.hotelId())
-        .roomTypeId(roomTypeInventory.roomTypeId())
-        .roomTypeInventoryDate(roomTypeInventory.roomTypeInventoryDate())
-        .totalInventory(roomTypeInventory.totalInventory())
-        .totalReserved(roomTypeInventory.totalReserved())
-        .build();
-
-    newAggregate.registerEvent(
-        RoomTypeInventoryCreatedEvent.builder()
-            .id(newAggregate.id())
-            .roomTypeId(newAggregate.getRoomTypeId())
-            .hotelId(newAggregate.hotelId())
-            .roomTypeInventoryDate(newAggregate.roomTypeInventoryDate())
-            .totalInventory(newAggregate.totalInventory())
-            .totalReserved(newAggregate.totalReserved())
-            .build());
-
-    return newAggregate;
+  /** Creates inventory emitting an aggregate creation event. */
+  public static RoomTypeInventory create(
+      final RoomTypeInventoryId id, final Details details, final Instant now, final String user) {
+    final RoomTypeInventory inventory = new RoomTypeInventory(id, 0, details, Metadata.create(now, user));
+    inventory.registerEvent(AggregateDomainEvent.created(ENTITY_TYPE,
+        inventory.id().value().toString(), now, user, inventory.version(), inventory.state()));
+    return inventory;
   }
 
-  private static void commonValidations(final RoomTypeInventory roomTypeInventory) {
-    ValidationUtils.notNull(roomTypeInventory.roomTypeInventoryDate, "roomTypeInventoryDate can not be null");
+  /** Rebuilds a persisted inventory without emitting events. */
+  public static RoomTypeInventory restore(
+      final RoomTypeInventoryId id, final int version, final Details details, final Metadata metadata) {
+    return new RoomTypeInventory(id, version, details, metadata);
+  }
 
-    if (roomTypeInventory.totalInventory() < 0) {
-      throw new DomainError("Total inventory can not be negative");
+  /** Replaces units; a no-op returns empty and emits no event. */
+  public Optional<RoomTypeInventory> update(final InventoryUnits newTotalInventory,
+      final InventoryUnits newTotalReserved, final Instant now, final String user) {
+    if (this.totalInventory.equals(newTotalInventory) && this.totalReserved.equals(newTotalReserved)) {
+      return Optional.empty();
     }
-    if (roomTypeInventory.totalReserved() < 0) {
-      throw new DomainError("Total reserved can not be negative");
+    final RoomTypeInventory updated = new RoomTypeInventory(this.id, this.version + 1,
+        new Details(this.hotelId, this.roomTypeId, this.date, newTotalInventory, newTotalReserved),
+        this.metadata.update(now, user));
+    updated.registerEvent(AggregateDomainEvent.updated(ENTITY_TYPE,
+        updated.id().value().toString(), now, user, updated.version(), List.of(
+            AggregateFieldChange.of("totalInventory", this.totalInventory.value(), updated.totalInventory.value()),
+            AggregateFieldChange.of("totalReserved", this.totalReserved.value(), updated.totalReserved.value())
+        ).stream().filter(change -> !Objects.equals(change.oldValue(), change.newValue())).toList(),
+        updated.state()));
+    return Optional.of(updated);
+  }
+
+  /** Convenience transition used by reservation flows. */
+  public Optional<RoomTypeInventory> reserveOne(final Instant now, final String user) {
+    return update(new InventoryUnits(this.totalInventory.value() - 1),
+        new InventoryUnits(this.totalReserved.value() + 1), now, user);
+  }
+
+  /** Convenience transition used when cancelling reservations. */
+  public Optional<RoomTypeInventory> releaseOne(final Instant now, final String user) {
+    return update(new InventoryUnits(this.totalInventory.value() + 1),
+        new InventoryUnits(this.totalReserved.value() - 1), now, user);
+  }
+
+  /** Deletes the inventory (audited state). */
+  public Optional<RoomTypeInventory> delete(final Instant now, final String user) {
+    if (this.metadata.isDeleted()) {
+      return Optional.empty();
     }
+    final RoomTypeInventory deleted = new RoomTypeInventory(this.id, this.version + 1,
+        new Details(this.hotelId, this.roomTypeId, this.date, this.totalInventory, this.totalReserved),
+        this.metadata.update(now, user).delete(now, user));
+    deleted.registerEvent(AggregateDomainEvent.deleted(ENTITY_TYPE,
+        deleted.id().value().toString(), now, user, deleted.version()));
+    return Optional.of(deleted);
   }
 
-  public void delete() {
-    this.registerEvent(RoomTypeInventoryDeletedEvent.builder()
-        .id(this.id())
-        .build());
+  public long totalInventory() {
+    return this.totalInventory.value();
   }
 
-  public void update(final long totalInventory, final long totalReserved) {
-    this.totalInventory = totalInventory;
-    this.totalReserved = totalReserved;
-
-    this.registerEvent(
-        RoomTypeInventoryUpdatedEvent.builder()
-            .id(this.id())
-            .roomTypeId(this.getRoomTypeId())
-            .hotelId(this.hotelId())
-            .roomTypeInventoryDate(this.roomTypeInventoryDate())
-            .totalInventory(this.totalInventory())
-            .totalReserved(this.totalReserved())
-            .build());
-  }
-
-  public UUID id() {
-    return this.id.value();
+  public long totalReserved() {
+    return this.totalReserved.value();
   }
 
   @Override
-  public String getAggregateId() {
-    return this.id.value().toString();
+  public RoomTypeInventoryId id() {
+    return this.id;
+  }
+
+  public int version() {
+    return this.version;
+  }
+
+  public HotelRefId hotelId() {
+    return this.hotelId;
   }
 
   public Integer roomTypeId() {
     return this.roomTypeId;
   }
 
-  public UUID hotelId() {
-    return this.hotelId.value();
+  public InventoryDate date() {
+    return this.date;
   }
 
-  public LocalDate roomTypeInventoryDate() {
-    return this.roomTypeInventoryDate;
+  public Metadata metadata() {
+    return this.metadata;
   }
 
-  public long totalInventory() {
-    return this.totalInventory;
+  private RoomTypeInventoryState state() {
+    return new RoomTypeInventoryState(this.id.value().toString(), this.hotelId.value().toString(),
+        this.roomTypeId, this.date.value().toString(), this.totalInventory.value(), this.totalReserved.value());
   }
-
-  public long totalReserved() {
-    return this.totalReserved;
-  }
-
 }

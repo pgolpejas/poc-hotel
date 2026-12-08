@@ -10,6 +10,7 @@ import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
 import com.reservation.domain.model.Reservation;
 import com.reservation.domain.repository.AggregatedReservationRepository;
+import com.reservation.domain.repository.HotelCountryFilterValidator;
 import com.reservation.domain.repository.ReservationRepository;
 import com.reservation.domain.usecase.GetReservationsQuery;
 import jakarta.validation.ConstraintViolation;
@@ -24,6 +25,8 @@ public class GetReservationsQueryHandler implements GetReservationsQuery {
   private final ReservationRepository reservationRepository;
 
   private final AggregatedReservationRepository aggregatedReservationRepository;
+
+  private final HotelCountryFilterValidator hotelCountryFilterValidator;
 
   private final Validator validator;
 
@@ -41,6 +44,8 @@ public class GetReservationsQueryHandler implements GetReservationsQuery {
       throw new CustomValidationException(
           ValidationUtils.parseViolationsToString(violations, aggregatedReservationCriteria.getClass().getSimpleName()));
     }
+
+    this.hotelCountryFilterValidator.validate(aggregatedReservationCriteria.hotelCountries());
 
     if (searchByMongo) {
       return this.aggregatedReservationRepository.searchByMongo(aggregatedReservationCriteria);

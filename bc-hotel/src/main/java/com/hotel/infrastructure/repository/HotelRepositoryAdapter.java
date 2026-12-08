@@ -3,6 +3,7 @@ package com.hotel.infrastructure.repository;
 import com.hotel.core.domain.dto.Criteria;
 import com.hotel.core.domain.dto.Pagination;
 import com.hotel.core.domain.dto.PaginationResponse;
+import com.hotel.core.application.port.out.DomainEventPublisher;
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.hotel.core.infrastructure.database.audit.JaversUtil;
 import com.hotel.core.infrastructure.database.springfilter.CriteriaBuilderUtil;
@@ -12,7 +13,6 @@ import com.hotel.infrastructure.entity.HotelEntity;
 import com.hotel.infrastructure.entity.HotelEntity_;
 import com.hotel.infrastructure.repository.jpa.HotelJpaRepository;
 import com.hotel.infrastructure.repository.mapper.HotelRepositoryMapper;
-import com.outbox.annotation.Outbox;
 import com.turkraft.springfilter.converter.FilterSpecification;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +41,8 @@ public class HotelRepositoryAdapter implements HotelRepository {
 
     private final HotelRepositoryMapper hotelRepositoryMapper;
 
+    private final DomainEventPublisher domainEventPublisher;
+
     private final CriteriaBuilderUtil criteriaBuilderUtil;
 
     private final JaversUtil javersUtil;
@@ -47,7 +50,7 @@ public class HotelRepositoryAdapter implements HotelRepository {
     @PersistenceContext
     private final EntityManager em;
 
-    private static final String[] selectionFields = new String[]{
+    private static final String[] selectionFields = {
             HotelEntity_.ID,
             HotelEntity_.VERSION,
             HotelEntity_.NAME,
@@ -56,24 +59,45 @@ public class HotelRepositoryAdapter implements HotelRepository {
             HotelEntity_.COUNTRY,
             HotelEntity_.STATE,
             HotelEntity_.POSTAL_CODE,
+            HotelEntity_.CREATED_AT,
+            HotelEntity_.CREATED_BY,
+            HotelEntity_.UPDATED_AT,
+            HotelEntity_.UPDATED_BY,
     };
 
-    @Outbox
     @Override
+    @Transactional
     public void save(final Hotel hotel) {
-        this.hotelJpaRepository.save(this.hotelRepositoryMapper.mapToEntity(hotel));
+        final Optional<HotelEntity> existing = this.hotelJpaRepository.findAggregateById(hotel.id().value());
+        if (existing.isEmpty()) {
+            if (hotel.version().value() != 0) {
+                throw new ObjectOptimisticLockingFailureException(HotelEntity.class, hotel.id().value());
+            }
+            this.hotelJpaRepository.save(this.hotelRepositoryMapper.mapToEntity(hotel));
+            this.publishEvents(hotel);
+            return;
+        }
+
+        final HotelEntity entity = existing.get();
+        if (hotel.version().value() != entity.getVersion() + 1) {
+            throw new ObjectOptimisticLockingFailureException(HotelEntity.class, hotel.id().value());
+        }
+        this.hotelRepositoryMapper.updateEntity(hotel, entity);
+        this.hotelJpaRepository.save(entity);
+        this.publishEvents(hotel);
     }
 
-    @Outbox
     @Override
+    @Transactional
     public void delete(final Hotel hotel) {
-        this.hotelJpaRepository.deleteByPK(hotel.id());
+        this.hotelJpaRepository.deleteByPK(hotel.id().value());
+        this.publishEvents(hotel);
     }
 
     @Transactional
     @Override
     public Optional<Hotel> findById(final UUID id) {
-        return this.hotelJpaRepository.findAggregateById(id);
+        return this.hotelJpaRepository.findAggregateById(id).map(this.hotelRepositoryMapper::mapToAggregate);
     }
 
     @Transactional
@@ -129,6 +153,10 @@ public class HotelRepositoryAdapter implements HotelRepository {
                         .build())
                 .data(hotels)
                 .build();
+    }
+
+    private void publishEvents(final Hotel hotel) {
+        hotel.domainEvents().forEach(this.domainEventPublisher::publish);
     }
 
     @Override

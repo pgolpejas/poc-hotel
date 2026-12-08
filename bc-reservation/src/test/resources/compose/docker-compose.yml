@@ -51,50 +51,53 @@ services:
     networks:
       - it-testing
 
-  zookeeper-it:
-    image: confluentinc/cp-zookeeper:7.9.0
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "3091:2181"
-    healthcheck:
-      test: nc -z localhost 2181 || exit -1
-      interval: 5s
-      timeout: 5s
-      start_period: 4s
-      retries: 3
-    networks:
-      - it-testing
-
   kafka-broker-1-it:
     image: confluentinc/cp-kafka:7.9.0
     hostname: kafka-broker-1-it
     ports:
       - "19092:19092"
-    depends_on:
-      zookeeper-it:
-        condition: service_healthy
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper-it:2181'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker-1-it:9092,PLAINTEXT_INTERNAL://localhost:19092
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,PLAINTEXT_HOST://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-broker-1-it:9092,PLAINTEXT_HOST://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-broker-1-it:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    command:
+      - bash
+      - -c
+      - |
+        (
+          until kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list >/dev/null 2>&1; do
+            sleep 2
+          done
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.hotel.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.room.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.reservation.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.roomTypeInventory.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.masters.country.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+        ) &
+        exec /etc/confluent/docker/run
     healthcheck:
-      test: kafka-topics --bootstrap-server kafka-broker-1-it:19092 --list
-      interval: 10s
+      test:
+        - CMD-SHELL
+        - >-
+          kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.hotel.v1
+          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1
+          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.reservation.v1
+          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.roomTypeInventory.v1
+          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1
+      interval: 5s
       timeout: 10s
-      start_period: 5s
-      retries: 3
-    command: sh -c "((echo Waiting for Kafka to be ready...
-      && sleep 15
-      && echo Creating topics...
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.reservation.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.reservation.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.domain.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=delete
-      && kafka-topics --create --bootstrap-server kafka-broker-1:19092 --topic poc.roomTypeInventory.data.v1 --replication-factor 1 --partitions 1 -config cleanup.policy=compact)&)
-      && /etc/confluent/docker/run "
+      start_period: 25s
+      retries: 24
     networks:
       - it-testing
 
@@ -108,9 +111,8 @@ services:
       - "8081:8081"
     environment:
       SCHEMA_REGISTRY_HOST_NAME: schema-registry-it
-      SCHEMA_REGISTRY_KAFKASTORE_CONNECTION_URL: 'zookeeper-it:2181'
       SCHEMA_REGISTRY_LISTENERS: http://schema-registry-it:8081
-      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka-broker-1-it:9092,PLAINTEXT_INTERNAL://localhost:19092
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka-broker-1-it:9092
       SCHEMA_REGISTRY_DEBUG: 'true'
     healthcheck:
       test: curl --output /dev/null --silent --head --fail http://schema-registry-it:8081/subjects
@@ -127,8 +129,10 @@ services:
     depends_on:
       schema-registry-it:
         condition: service_healthy
+    environment:
+      SCHEMA_REGISTRY_URL: http://schema-registry-it:8081
     build:
-      context: ./schema-registry
+      context: ../../../../../docker/schema-registry
       dockerfile: Dockerfile
     networks:
       - it-testing

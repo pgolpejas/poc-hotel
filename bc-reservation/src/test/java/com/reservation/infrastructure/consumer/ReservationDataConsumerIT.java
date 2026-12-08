@@ -3,6 +3,7 @@ package com.reservation.infrastructure.consumer;
 import static com.hotel.core.domain.utils.EventHelper.EVENT_TYPE;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -11,10 +12,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import com.hotel.core.domain.dto.PaginationResponse;
-import com.reservation.domain.avro.v1.ReservationSnapshot;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
 import com.reservation.domain.model.AggregatedReservation;
 import com.reservation.domain.repository.AggregatedReservationRepository;
+import com.reservation.event.v1.ReservationEvent;
+import com.reservation.event.v1.ReservationState;
 import com.reservation.infrastructure.repository.entity.HotelEntity;
 import com.reservation.infrastructure.repository.entity.HotelEntity.RoomEntity;
 import com.reservation.infrastructure.repository.redis.HotelRedisRepository;
@@ -46,14 +48,14 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     this.cleanRedis();
 
-    final ReservationSnapshot reservationSnapshot = createReservationSnapshot();
+    final ReservationEvent reservationEvent = createReservationEvent();
 
-    final Message<ReservationSnapshot> message = createReservationSnapshotMessage(reservationSnapshot);
+    final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
     this.reservationDataConsumer.handleReservation().accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(reservationSnapshot);
+        this.getAggregatedReservationPaginationResponse();
     assertThat(paginationResponse).isNotNull();
     assertThat(paginationResponse.data()).hasSize(1);
     assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).isEmpty();
@@ -63,7 +65,8 @@ class ReservationDataConsumerIT extends BaseITTest {
     assertThat(paginationResponse.data().getFirst().getReservation().end()).isEqualTo(LocalDate.now().plusDays(1));
     assertThat(paginationResponse.data().getFirst().getReservation().status()).isEqualTo("ON");
     assertThat(paginationResponse.data().getFirst().getReservation().roomTypeId()).isEqualTo(2);
-    assertThat(paginationResponse.data().getFirst().getReservation().guestId()).isEqualTo(reservationSnapshot.getGuestId());
+    assertThat(paginationResponse.data().getFirst().getReservation().guestId())
+        .isEqualTo(UUID.fromString(reservationEvent.getState().getGuestId().toString()));
   }
 
   @Test
@@ -73,14 +76,14 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     this.addHotelToRedis();
 
-    final ReservationSnapshot reservationSnapshot = createReservationSnapshot();
+    final ReservationEvent reservationEvent = createReservationEvent();
 
-    final Message<ReservationSnapshot> message = createReservationSnapshotMessage(reservationSnapshot);
+    final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
     this.reservationDataConsumer.handleReservation().accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(reservationSnapshot);
+        this.getAggregatedReservationPaginationResponse();
     assertThat(paginationResponse).isNotNull();
     assertThat(paginationResponse.data()).hasSize(1);
     assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).isEmpty();
@@ -91,7 +94,8 @@ class ReservationDataConsumerIT extends BaseITTest {
     assertThat(paginationResponse.data().getFirst().getReservation().end()).isEqualTo(LocalDate.now().plusDays(1));
     assertThat(paginationResponse.data().getFirst().getReservation().status()).isEqualTo("ON");
     assertThat(paginationResponse.data().getFirst().getReservation().roomTypeId()).isEqualTo(2);
-    assertThat(paginationResponse.data().getFirst().getReservation().guestId()).isEqualTo(reservationSnapshot.getGuestId());
+    assertThat(paginationResponse.data().getFirst().getReservation().guestId())
+        .isEqualTo(UUID.fromString(reservationEvent.getState().getGuestId().toString()));
   }
 
   @Test
@@ -107,14 +111,14 @@ class ReservationDataConsumerIT extends BaseITTest {
             .build()))
         .build());
 
-    final ReservationSnapshot reservationSnapshot = createReservationSnapshot();
+    final ReservationEvent reservationEvent = createReservationEvent();
 
-    final Message<ReservationSnapshot> message = createReservationSnapshotMessage(reservationSnapshot);
+    final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
     this.reservationDataConsumer.handleReservation().accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(reservationSnapshot);
+        this.getAggregatedReservationPaginationResponse();
     assertThat(paginationResponse).isNotNull();
     assertThat(paginationResponse.data()).hasSize(1);
     assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).hasSize(1);
@@ -124,7 +128,8 @@ class ReservationDataConsumerIT extends BaseITTest {
     assertThat(paginationResponse.data().getFirst().getReservation().end()).isEqualTo(LocalDate.now().plusDays(1));
     assertThat(paginationResponse.data().getFirst().getReservation().status()).isEqualTo("ON");
     assertThat(paginationResponse.data().getFirst().getReservation().roomTypeId()).isEqualTo(2);
-    assertThat(paginationResponse.data().getFirst().getReservation().guestId()).isEqualTo(reservationSnapshot.getGuestId());
+    assertThat(paginationResponse.data().getFirst().getReservation().guestId())
+        .isEqualTo(UUID.fromString(reservationEvent.getState().getGuestId().toString()));
   }
 
   @Test
@@ -141,14 +146,14 @@ class ReservationDataConsumerIT extends BaseITTest {
             .build()))
         .build());
 
-    final ReservationSnapshot reservationSnapshot = createReservationSnapshot();
+    final ReservationEvent reservationEvent = createReservationEvent();
 
-    final Message<ReservationSnapshot> message = createReservationSnapshotMessage(reservationSnapshot);
+    final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
     this.reservationDataConsumer.handleReservation().accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
-        this.getAggregatedReservationPaginationResponse(reservationSnapshot);
+        this.getAggregatedReservationPaginationResponse();
     assertThat(paginationResponse).isNotNull();
     assertThat(paginationResponse.data()).hasSize(1);
     assertThat(paginationResponse.data().getFirst().getReservation().hotel().rooms()).hasSize(1);
@@ -159,7 +164,35 @@ class ReservationDataConsumerIT extends BaseITTest {
     assertThat(paginationResponse.data().getFirst().getReservation().end()).isEqualTo(LocalDate.now().plusDays(1));
     assertThat(paginationResponse.data().getFirst().getReservation().status()).isEqualTo("ON");
     assertThat(paginationResponse.data().getFirst().getReservation().roomTypeId()).isEqualTo(2);
-    assertThat(paginationResponse.data().getFirst().getReservation().guestId()).isEqualTo(reservationSnapshot.getGuestId());
+    assertThat(paginationResponse.data().getFirst().getReservation().guestId())
+        .isEqualTo(UUID.fromString(reservationEvent.getState().getGuestId().toString()));
+  }
+
+  @Test
+  void when_reservation_deleted_then_remove_aggregated_reservation() {
+    this.cleanRedis();
+    final ReservationEvent reservationEvent = createReservationEvent();
+    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(reservationEvent));
+
+    final ReservationEvent deletedEvent = ReservationEvent.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventType("ReservationDeleted")
+        .setAggregateId(RESERVATION_ID.toString())
+        .setOccurredOn(Instant.now())
+        .setTriggeredBy("integration-test")
+        .setVersion(1)
+        .setState(null)
+        .build();
+    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(deletedEvent));
+
+    assertThat(this.aggregatedReservationRepository.findById(RESERVATION_ID)).isEmpty();
+    assertThat(this.aggregatedReservationRepository.searchByMongo(AggregatedReservationCriteria.builder()
+        .hotelIds(Set.of(HOTEL_ID))
+        .page(0)
+        .limit(-1)
+        .sortDirection("ASC")
+        .sortBy("start_date")
+        .build()).data()).isEmpty();
   }
 
   private void cleanRedis() {
@@ -167,16 +200,23 @@ class ReservationDataConsumerIT extends BaseITTest {
     assertThat(this.hotelRedisRepository.findAll()).isEmpty();
   }
 
-  private static ReservationSnapshot createReservationSnapshot() {
-    return ReservationSnapshot.newBuilder()
+  private static ReservationEvent createReservationEvent() {
+    return ReservationEvent.newBuilder()
+        .setEventId(UUID.randomUUID().toString())
+        .setEventType("ReservationCreated")
+        .setAggregateId(RESERVATION_ID.toString())
+        .setOccurredOn(Instant.now())
+        .setTriggeredBy("integration-test")
         .setVersion(0)
-        .setId(RESERVATION_ID)
-        .setHotelId(HOTEL_ID)
-        .setRoomTypeId(2)
-        .setGuestId(UUID.randomUUID())
-        .setStart(LocalDate.now().toString())
-        .setEnd(LocalDate.now().plusDays(1).toString())
-        .setStatus("ON")
+        .setState(ReservationState.newBuilder()
+            .setId(RESERVATION_ID.toString())
+            .setHotelId(HOTEL_ID.toString())
+            .setRoomTypeId(2)
+            .setGuestId(UUID.randomUUID().toString())
+            .setStart(LocalDate.now().toString())
+            .setEnd(LocalDate.now().plusDays(1).toString())
+            .setStatus("ON")
+            .build())
         .build();
   }
 
@@ -188,9 +228,9 @@ class ReservationDataConsumerIT extends BaseITTest {
         .build());
   }
 
-  private PaginationResponse<AggregatedReservation> getAggregatedReservationPaginationResponse(ReservationSnapshot reservationSnapshot) {
+  private PaginationResponse<AggregatedReservation> getAggregatedReservationPaginationResponse() {
     return this.aggregatedReservationRepository.searchBySelection(AggregatedReservationCriteria.builder()
-        .hotelIds(Set.of(reservationSnapshot.getHotelId()))
+        .hotelIds(Set.of(HOTEL_ID))
         .page(0)
         .limit(-1)
         .sortDirection("ASC")
@@ -198,10 +238,10 @@ class ReservationDataConsumerIT extends BaseITTest {
         .build());
   }
 
-  private static @NotNull Message<ReservationSnapshot> createReservationSnapshotMessage(ReservationSnapshot reservationSnapshot) {
+  private static @NotNull Message<ReservationEvent> createReservationEventMessage(ReservationEvent reservationEvent) {
     final Map<String, Object> headers = new HashMap<>();
-    headers.put(EVENT_TYPE, "RESERVATION_SNAPSHOT");
-    return MessageBuilder.withPayload(reservationSnapshot)
+    headers.put(EVENT_TYPE, reservationEvent.getEventType().toString());
+    return MessageBuilder.withPayload(reservationEvent)
         .copyHeaders(headers)
         .build();
   }

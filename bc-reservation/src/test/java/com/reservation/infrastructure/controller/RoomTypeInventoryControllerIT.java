@@ -2,10 +2,12 @@ package com.reservation.infrastructure.controller;
 
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.reservation.openapi.model.CriteriaRequestDto;
+import com.reservation.openapi.model.Pagination;
 import com.reservation.openapi.model.RoomTypeInventoryDto;
 import com.reservation.openapi.model.RoomTypeInventoryListResponse;
 import com.reservation.openapi.model.RoomTypeInventoryPaginationResponse;
@@ -24,6 +26,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 @AutoConfigureTestRestTemplate
@@ -31,6 +34,9 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
   @Autowired
   protected TestRestTemplate restTemplate;
+
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
 
   private static final String DELIMITER_PATH = "/";
 
@@ -59,7 +65,11 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(new RoomTypeInventoryDto()
+          .id(UUID.fromString(roomTypeInventoryId)).version(0)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+          .totalInventory(10).totalReserved(1));
     }
 
     @Test
@@ -90,7 +100,16 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryPaginationResponse answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
+      Assertions.assertThat(answer).isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new RoomTypeInventoryDto()
+              .id(UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+              .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+              .totalInventory(10).totalReserved(1));
     }
 
     @Test
@@ -108,7 +127,15 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
-      Assertions.assertThat(answer.getData()).as("roomTypeInventories").hasSize(1);
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new RoomTypeInventoryDto()
+              .id(UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+              .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+              .totalInventory(10).totalReserved(1));
 
     }
 
@@ -126,6 +153,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(0L));
       Assertions.assertThat(answer.getData()).as("roomTypeInventories").isEmpty();
     }
   }
@@ -167,7 +196,9 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(roomTypeInventoryDTO);
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryCreated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
 
     @Test
@@ -252,7 +283,7 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
     void when_roomTypeInventory_exists_should_update_it() {
       final UUID roomTypeInventoryId = UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828");
       final RoomTypeInventoryDto roomTypeInventoryDTO = new RoomTypeInventoryDto().id(roomTypeInventoryId)
-          .hotelId(UUID.randomUUID()).roomTypeId(4).roomTypeInventoryDate(LocalDate.now()).totalInventory(10)
+          .hotelId(UUID.randomUUID()).roomTypeId(4).roomTypeInventoryDate(LocalDate.now()).totalInventory(11)
           .totalReserved(1);
 
       final ResponseEntity<RoomTypeInventoryDto> response = RoomTypeInventoryControllerIT.this.restTemplate
@@ -262,8 +293,19 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
-      Assertions.assertThat(answer.getRoomTypeId()).as("roomTypeId").isEqualTo(4);
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(roomTypeInventoryDTO);
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryUpdated", "RoomTypeInventory", roomTypeInventoryId.toString());
+
+      final ResponseEntity<RoomTypeInventoryDto> persisted = RoomTypeInventoryControllerIT.this.restTemplate
+          .exchange(MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+              RoomTypeInventoryDto.class, roomTypeInventoryId);
+      Assertions.assertThat(persisted.getStatusCode()).isEqualTo(HttpStatus.OK);
+      Assertions.assertThat(persisted.getBody()).usingRecursiveComparison().isEqualTo(new RoomTypeInventoryDto()
+          .id(roomTypeInventoryId).version(1)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+          .totalInventory(11).totalReserved(1));
     }
   }
 
@@ -280,6 +322,12 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
           roomTypeInventoryId);
 
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+      RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
+          "RoomTypeInventoryDeleted", "RoomTypeInventory", roomTypeInventoryId);
+      final ResponseEntity<RoomTypeInventoryDto> deleted = RoomTypeInventoryControllerIT.this.restTemplate
+          .exchange(MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+              RoomTypeInventoryDto.class, roomTypeInventoryId);
+      Assertions.assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -292,6 +340,20 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
+  }
+
+  private void assertOutboxEvent(
+      final String binding, final String eventType, final String entityType, final String aggregateId) {
+    final List<String> headers = this.jdbcTemplate.queryForList(
+        "select headers from scs_outbox where binding_name = ? and headers like ?",
+        String.class, binding, "%" + eventType + "%");
+    Assertions.assertThat(headers).hasSize(1);
+    Assertions.assertThat(headers.getFirst()).contains(eventType, entityType, aggregateId,
+        "event_id", "occurred_on", "schema_version");
+    Assertions.assertThat(this.jdbcTemplate.queryForObject(
+        "select count(*) from scs_outbox where binding_name = ? and headers like ? "
+            + "and octet_length(payload) > 0",
+        Integer.class, binding, "%" + eventType + "%")).isEqualTo(1);
   }
 
 }

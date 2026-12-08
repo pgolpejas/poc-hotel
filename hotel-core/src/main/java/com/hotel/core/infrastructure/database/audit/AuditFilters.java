@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 @Getter
@@ -23,11 +23,11 @@ public class AuditFilters {
     @Schema(type = "string", pattern = "dd/MM/yyyy HH:mm:ss",
             description = "date in format dd/MM/yyyy HH:mm:ss",
             example = "01/01/2024 09:10:01")
-    private LocalDateTime from;
+    private Instant from;
 
     @JsonFormat(pattern = "dd/MM/yyyy HH:mm:ss")
     @Schema(type = "string", pattern = "dd/MM/yyyy HH:mm:ss",
             description = "date in format dd/MM/yyyy HH:mm:ss",
             example = "31/12/2050 23:59:59")
-    private LocalDateTime to;
+    private Instant to;
 }

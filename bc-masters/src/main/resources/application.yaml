@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: bc-masters
+  datasource:
+    url: ${BC_MASTERS_DB_URL:jdbc:postgresql://localhost:5534/masters-db}
+    username: ${BC_MASTERS_DB_USERNAME:admin}
+    password: ${BC_MASTERS_DB_PASSWORD:admin}
+  liquibase:
+    enabled: true
+  cloud:
+    stream:
+      default:
+        producer:
+          useNativeEncoding: true
+      kafka:
+        binder:
+          brokers: ${KAFKA_BROKERS:localhost:19092}
+          producer-properties:
+            schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+            key.serializer: org.apache.kafka.common.serialization.StringSerializer
+            value.serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+            value.subject.name.strategy: io.confluent.kafka.serializers.subject.RecordNameStrategy
+            auto.register.schemas: false
+            use.latest.version: true
+      bindings:
+        country-out-0:
+          destination: poc.masters.country.v1
+          contentType: application/*+avro
+        administrative-division-out-0:
+          destination: poc.masters.administrativeDivision.v1
+          contentType: application/*+avro
+        municipality-out-0:
+          destination: poc.masters.municipality.v1
+          contentType: application/*+avro
+
+scs-outbox:
+  bindings:
+    inclusions:
+      - country-out-0
+      - administrative-division-out-0
+      - municipality-out-0
+  publishing:
+    scheduler:
+      fixed-rate: 3000
+
+server:
+  port: ${SERVER_PORT:9082}

@@ -1,0 +1,26 @@
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                   http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+
+    <!-- Metadata audit columns for the DDD aggregates (snapshot pattern) -->
+    <changeSet author="poc-hotel-ddd" id="0000000000001-01">
+        <addColumn tableName="reservation">
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(100)"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="updated_by" type="VARCHAR(100)"/>
+        </addColumn>
+        <addColumn tableName="room_type_inventory">
+            <column name="created_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(100)"/>
+            <column name="updated_at" type="TIMESTAMP WITH TIME ZONE"/>
+            <column name="updated_by" type="VARCHAR(100)"/>
+        </addColumn>
+        <sql dbms="postgresql">
+            UPDATE reservation SET created_at = now(), created_by = 'system' WHERE created_at IS NULL;
+            UPDATE room_type_inventory SET created_at = now(), created_by = 'system' WHERE created_at IS NULL;
+        </sql>
+    </changeSet>
+</databaseChangeLog>

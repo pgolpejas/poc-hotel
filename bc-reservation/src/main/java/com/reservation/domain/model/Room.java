@@ -22,6 +22,8 @@ public class Room implements Serializable {
 
   private UUID id;
 
+  private int version;
+
   @NotNull
   private Integer roomTypeId;
 
@@ -38,6 +40,7 @@ public class Room implements Serializable {
 
   @Builder
   public Room(@NotNull final UUID id,
+      final int version,
       @NotNull final Integer roomTypeId,
       @Size(max = 100) final String name,
       @NotNull final int floor,
@@ -45,6 +48,7 @@ public class Room implements Serializable {
       final boolean available) {
 
     this.id = id;
+    this.version = version;
     this.roomTypeId = roomTypeId;
     this.name = name;
     this.floor = floor;
@@ -55,6 +59,7 @@ public class Room implements Serializable {
   public static Room create(final Room room) {
     return Room.builder()
         .id(room.id())
+        .version(room.version())
         .roomTypeId(room.roomTypeId())
         .name(room.name())
         .floor(room.floor)
@@ -64,6 +69,7 @@ public class Room implements Serializable {
   }
 
   public void update(final Room room) {
+    this.version = room.version;
     this.name = room.name();
     this.floor = room.floor();
     this.roomNumber = room.roomNumber();
@@ -72,6 +78,10 @@ public class Room implements Serializable {
 
   public UUID id() {
     return this.id;
+  }
+
+  public int version() {
+    return this.version;
   }
 
   public Integer roomTypeId() {

@@ -50,7 +50,7 @@ public class ReservationController implements ReservationApi {
 
   @Override
   public ResponseEntity<ReservationDto> createReservation(ReservationDto reservationDto) {
-    this.createReservationCommand.createReservation(this.reservationMapper.mapToAggregate(reservationDto));
+    this.createReservationCommand.createReservation(this.reservationMapper.mapToCandidate(reservationDto));
     return ResponseEntity.status(HttpStatus.CREATED).body(reservationDto);
   }
 
@@ -97,7 +97,7 @@ public class ReservationController implements ReservationApi {
   @Transactional
   @Override
   public ResponseEntity<ReservationDto> updateReservation(ReservationDto reservationDto) {
-    this.updateReservationCommand.updateReservation(this.reservationMapper.mapToAggregate(reservationDto));
+    this.updateReservationCommand.updateReservation(this.reservationMapper.mapToCandidate(reservationDto));
     return ResponseEntity.status(HttpStatus.OK).body(reservationDto);
   }
 

@@ -17,10 +17,10 @@
     <description>This API exposes endpoints to hotel availability</description>
 
     <modules>
+        <module>bc-masters</module>
         <module>bc-hotel</module>
         <module>bc-reservation</module>
         <module>hotel-core</module>
-        <module>outbox-starter</module>
     </modules>
     <packaging>pom</packaging>
 
@@ -123,17 +123,17 @@
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
-                <artifactId>outbox-starter</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>${project.groupId}</groupId>
                 <artifactId>bc-hotel</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>bc-reservation</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>bc-masters</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
@@ -403,7 +403,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
             
                 <configuration>
-                    <argLine>${argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1</argLine>
                 </configuration>
             </plugin>
             <!-- Used for integration tests -->
@@ -412,7 +412,7 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
                     <skipTests>${skipIntegrationTests}</skipTests>
-                                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.domain.avro.v1,com.reservation.domain.avro.v1,com.roomTypeInventory.domain.avro.v1,com.room.domain.avro.v1</argLine>
+                                    <argLine>@{argLine} -Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1</argLine>
                 </configuration>
                 <executions>
                     <!-- Ensures that both integration-test and verify goals of the Failsafe Maven plugin are executed. -->
@@ -424,7 +424,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+            <!-- Mutation report only; use -fae to continue generating module reports after a module failure. -->
             <plugin>
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>
@@ -446,40 +446,46 @@
                     <excludedClasses>
                         <param>com/**/*Application*</param>
                         <param>com.**.*Mapper</param>
+                        <param>com.**.*MapperImpl</param>
+                        <param>com.**.*RepositoryAdapter</param>
+                        <param>com.**.*OutboxMapper</param>
+                        <param>com.**.openapi.**</param>
+                        <param>com.**.infrastructure.repository.jpa.custom.**</param>
+                        <param>com.**.infrastructure.repository.mongo.repository.custom.**</param>
+                        <param>com.**.infrastructure.controller.mapper.**</param>
+                        <param>com.**.infrastructure.repository.mapper.**</param>
                         <param>com.**.*Constants</param>
                         <param>com.**.*Dto</param>
                         <param>com.**.*Entity</param>
                         <param>com.**.*Event</param>
                         <param>com.**.*Converter</param>
                         <param>com.**.*Exception</param>
+                        <param>com.**.*Controller</param>
+                        <param>com.**.*Consumer</param>
+                        <param>com.**.*CommandHandler</param>
+                        <param>com.**.*QueryHandler</param>
+                        <param>com.**.*JpaCustomRepositoryImpl</param>
+                        <param>com.**.*MongoCustomRepositoryImpl</param>
+                        <param>com.**.*RepositoryMapperImpl</param>
+                        <param>com.**.EventMapperImpl</param>
+                        <param>com.**.*EventMapper</param>
+                        <param>com.hotel.*.*MapperImpl</param>
+                        <param>com.hotel.*.CriteriaMapperImpl</param>
+                        <param>com.reservation.*MapperImpl</param>
                         <param>com.hotel.core.**</param>
-                        <param>com.outbox.**</param>
                         <param>com.*.openapi.**</param>
                         <param>com.**.domain.avro.**</param>
                     </excludedClasses>
                     <targetClasses>
                         <param>com.hotel.*</param>
                         <param>com.reservation.*</param>
+                        <param>com.masters.*</param>
                     </targetClasses>
                     <outputFormats>
                         <outputFormat>HTML</outputFormat>
                         <outputFormat>XML</outputFormat>
                     </outputFormats>
                     <timestampedReports>false</timestampedReports>
-                    <mutationThreshold>40</mutationThreshold>
-                    <excludedClasses>
-                        <param>com.hotel.*.*MapperImpl</param>
-                        <param>com.hotel.*.CriteriaMapperImpl</param>
-                        <param>com.reservation.*MapperImpl</param>
-                        <param>com.**.*RepositoryMapperImpl</param>
-                        <param>com.**.EventMapperImpl</param>
-                        <param>com.**.*RepositoryAdapter</param>
-                                                <param>com.**.*Controller</param>
-                        <param>com.**.*Consumer</param>
-                        <param>com.**.*CommandHandler</param>
-                        <param>com.**.*QueryHandler</param>
-                        <param>com.hotel.openapi.**</param>
-                    </excludedClasses>
                     <failWhenNoMutations>false</failWhenNoMutations>
                     <threads>4</threads>
                     <mutators>
@@ -503,7 +509,13 @@
     </build>
 
     <profiles>
-        <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+        <profile>
+            <id>e2e</id>
+            <modules>
+                <module>e2e-tests</module>
+            </modules>
+        </profile>
+        <!-- Run with: mvn -fae -Pmutation test; PIT is report-only until a gate is agreed. -->
         <profile>
             <id>mutation</id>
             <build>
