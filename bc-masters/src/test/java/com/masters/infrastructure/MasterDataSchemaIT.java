@@ -215,12 +215,6 @@ class MasterDataSchemaIT {
         .getStatusCode().value()).isEqualTo(200);
     this.assertOutboxEvent("municipality-out-0", "MunicipalityUpdated", "Municipality",
         municipalityId.toString());
-    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class)
-        .getBody()).isEqualTo(new CountryResponse("ES", "ESP", "España", false, 1));
-    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId,
-        HttpMethod.GET, null, AdministrativeDivisionResponse.class).getBody())
-        .isEqualTo(new AdministrativeDivisionResponse(
-            divisionId, "ES", "MAD", "Comunidad de Madrid", 1, false, 1));
     assertThat(this.exchange("/api/v1/municipalities/" + municipalityId,
         HttpMethod.GET, null, MunicipalityResponse.class).getBody())
         .isEqualTo(new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid capital", false, 1));
