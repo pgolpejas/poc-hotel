@@ -13,7 +13,7 @@ Feature: Create a hotel and reserve one of its rooms across services
     * def stayDate = LocalDate.now().plusDays(30).toString()
 
   Scenario: Create hotel, room and inventory, then reserve and verify Kafka events
-    Given url 'http://localhost:9080'
+    Given url 'http://localhost:19080'
     And path '/v1/hotel'
     And request
       """
@@ -30,7 +30,7 @@ Feature: Create a hotel and reserve one of its rooms across services
     When method post
     Then status 400
 
-    Given url 'http://localhost:9080'
+    Given url 'http://localhost:19080'
     And path '/v1/hotel'
     And request
       """
@@ -62,7 +62,7 @@ Feature: Create a hotel and reserve one of its rooms across services
     * match hotelEvent.headers.occurred_on == '#string'
     * match hotelEvent.headers.schema_version == '1'
 
-    Given url 'http://localhost:9080'
+    Given url 'http://localhost:19080'
     And path '/v1/hotel-room'
     And request
       """
@@ -94,7 +94,7 @@ Feature: Create a hotel and reserve one of its rooms across services
     * match roomEvent.headers.occurred_on == '#string'
     * match roomEvent.headers.schema_version == '1'
 
-    Given url 'http://localhost:9081'
+    Given url 'http://localhost:19081'
     And path '/v1/hotel-room-type-inventory'
     And request
       """
@@ -125,7 +125,7 @@ Feature: Create a hotel and reserve one of its rooms across services
     * match inventoryEvent.headers.occurred_on == '#string'
     * match inventoryEvent.headers.schema_version == '1'
 
-    Given url 'http://localhost:9081'
+    Given url 'http://localhost:19081'
     And path '/v1/hotel-reservation'
     And request
       """
@@ -171,14 +171,14 @@ Feature: Create a hotel and reserve one of its rooms across services
     * match inventoryUpdatedEvent.headers.occurred_on == '#string'
     * match inventoryUpdatedEvent.headers.schema_version == '1'
 
-    Given url 'http://localhost:9081'
+    Given url 'http://localhost:19081'
     And path '/v1/hotel-reservation', reservationId
     When method get
     Then status 200
     And match response.id == reservationId
 
     * configure retry = { count: 90, interval: 500 }
-    Given url 'http://localhost:9081'
+    Given url 'http://localhost:19081'
     And path '/v1/informational/hotel-reservation/search'
     And request
       """

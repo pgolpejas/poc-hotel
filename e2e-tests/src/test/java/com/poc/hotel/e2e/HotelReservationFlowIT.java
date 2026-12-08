@@ -49,8 +49,8 @@ class HotelReservationFlowIT {
     try {
       this.composeStarted = true;
       this.runCompose("up", "--build", "--detach", "--wait", "--wait-timeout", "180");
-      this.startApplication("bc-masters", 9082);
-      this.awaitService("http://localhost:9082/actuator/health/readiness");
+      this.startApplication("bc-masters", 19082);
+      this.awaitService("http://localhost:19082/actuator/health/readiness");
       final KafkaEventProbe kafka = KafkaEventProbe.start();
       final MasterDataApiSeeder.SeededMasterData masterData = MasterDataApiSeeder.create();
       assertThat(kafka.awaitEvent("poc.masters.country.v1", "ES", "CountryCreated").get("eventType"))
@@ -61,10 +61,10 @@ class HotelReservationFlowIT {
       assertThat(kafka.awaitEvent("poc.masters.municipality.v1",
           masterData.municipalityId(), "MunicipalityCreated").get("eventType"))
           .isEqualTo("MunicipalityCreated");
-      this.startApplication("bc-hotel", 9080);
-      this.startApplication("bc-reservation", 9081);
-      this.awaitService("http://localhost:9080/actuator/health/readiness");
-      this.awaitService("http://localhost:9081/actuator/health/readiness");
+      this.startApplication("bc-hotel", 19080);
+      this.startApplication("bc-reservation", 19081);
+      this.awaitService("http://localhost:19080/actuator/health/readiness");
+      this.awaitService("http://localhost:19081/actuator/health/readiness");
       this.awaitHotelMasterDataProjection();
       this.awaitReservationCountryProjection();
     } catch (final Exception failure) {
@@ -99,9 +99,17 @@ class HotelReservationFlowIT {
         "-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,"
             + "com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1",
         "-Dspring.docker.compose.enabled=false",
-        "-Dserver.port=" + port));
+        "-Dserver.port=" + port,
+        "-Dspring.datasource.url=" + this.databaseUrlFor(module),
+        "-Dspring.datasource.jdbcUrl=" + this.databaseUrlFor(module),
+        "-Dspring.cloud.stream.kafka.binder.brokers=localhost:29092",
+        "-Dspring.cloud.stream.kafka.binder.defaultBrokerPort=29092",
+        "-Dspring.cloud.stream.kafka.binder.producer-properties.schema.registry.url=http://localhost:18081",
+        "-Dspring.cloud.stream.kafka.binder.consumer-properties.schema.registry.url=http://localhost:18081",
+        "-Dspring.cloud.stream.schema-registry-client.endpoint=http://localhost:18081"));
     if ("bc-reservation".equals(module)) {
-      command.add("-Dspring.mongodb.uri=mongodb://localhost:31010/admin?replicaSet=rs0");
+      command.add("-Dspring.data.redis.port=16379");
+      command.add("-Dspring.mongodb.uri=mongodb://localhost:31011/admin?directConnection=true");
     }
     command.add(mainClass);
     final Process process = new ProcessBuilder(command)
@@ -110,6 +118,15 @@ class HotelReservationFlowIT {
         .redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()))
         .start();
     this.applicationProcesses.add(process);
+  }
+
+  private String databaseUrlFor(final String module) {
+    return switch (module) {
+      case "bc-masters" -> "jdbc:postgresql://localhost:5535/masters-db";
+      case "bc-hotel" -> "jdbc:postgresql://localhost:5536/hotel-db";
+      case "bc-reservation" -> "jdbc:postgresql://localhost:5537/reservation-db";
+      default -> throw new IllegalArgumentException("Unknown application module: " + module);
+    };
   }
 
   private String runtimeClasspathFor(final String module) {
@@ -144,7 +161,7 @@ class HotelReservationFlowIT {
   private void awaitHotelMasterDataProjection() throws Exception {
     await().atMost(SERVICE_TIMEOUT).pollInterval(Duration.ofSeconds(1)).untilAsserted(() -> {
       try (var connection = DriverManager.getConnection(
-          "jdbc:postgresql://localhost:5532/hotel-db", "admin", "admin");
+          "jdbc:postgresql://localhost:5536/hotel-db", "admin", "admin");
           PreparedStatement statement = connection.prepareStatement("""
               SELECT
                 (SELECT count(*) FROM master_country_projection WHERE id = 'ES' AND active)
@@ -180,7 +197,7 @@ class HotelReservationFlowIT {
         """.formatted(date, date);
     await().atMost(SERVICE_TIMEOUT).pollInterval(Duration.ofSeconds(1)).untilAsserted(() -> {
       final HttpRequest request = HttpRequest.newBuilder()
-          .uri(java.net.URI.create("http://localhost:9081/v1/informational/hotel-reservation/search"))
+          .uri(java.net.URI.create("http://localhost:19081/v1/informational/hotel-reservation/search"))
           .header("Content-Type", "application/json")
           .POST(HttpRequest.BodyPublishers.ofString(requestBody))
           .build();

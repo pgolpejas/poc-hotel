@@ -12,7 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 final class MasterDataApiSeeder {
 
-  private static final String BASE_URL = "http://localhost:9082/api/v1";
+  private static final String BASE_URL = "http://localhost:19082/api/v1";
   private static final HttpClient HTTP_CLIENT = HttpClient.newHttpClient();
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
