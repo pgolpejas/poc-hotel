@@ -66,18 +66,21 @@ services:
       test:
         - CMD-SHELL
         - >-
-          kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.hotel.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.reservation.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.roomTypeInventory.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.administrativeDivision.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.municipality.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.hotel.v1.dlq.group-hotel-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1.dlq.group-room-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1.dlq.group-hotel-master-country-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.administrativeDivision.v1.dlq.group-hotel-master-administrative-division-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.municipality.v1.dlq.group-hotel-master-municipality-consumer
+          kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list
+          | grep -F -x
+          -e 'poc.hotel.v1'
+          -e 'poc.room.v1'
+          -e 'poc.reservation.v1'
+          -e 'poc.roomTypeInventory.v1'
+          -e 'poc.masters.country.v1'
+          -e 'poc.masters.administrativeDivision.v1'
+          -e 'poc.masters.municipality.v1'
+          -e 'poc.hotel.v1.dlq.group-hotel-consumer'
+          -e 'poc.room.v1.dlq.group-room-consumer'
+          -e 'poc.masters.country.v1.dlq.group-hotel-master-country-consumer'
+          -e 'poc.masters.administrativeDivision.v1.dlq.group-hotel-master-administrative-division-consumer'
+          -e 'poc.masters.municipality.v1.dlq.group-hotel-master-municipality-consumer'
+          | awk 'END { exit NR != 12 }'
       interval: 5s
       timeout: 10s
       start_period: 25s

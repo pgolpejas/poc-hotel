@@ -53,16 +53,20 @@ services:
 
   mongodb-e2e:
     image: mongo:8.0.8
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "31010"]
     ports:
-      - "31010:27017"
+      - "31010:31010"
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"]
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --host localhost --port 31010
+          --eval "try { rs.status().members.some(member => member.stateStr === 'PRIMARY') } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:31010' }] }); false }"
+          | grep -qx true
       interval: 5s
-      timeout: 5s
-      retries: 12
+      timeout: 10s
+      start_period: 15s
+      retries: 24
 
   kafka-e2e:
     image: confluentinc/cp-kafka:7.9.0
@@ -102,7 +106,17 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.hotel.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.room.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.reservation.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.roomTypeInventory.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.masters.country.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.masters.administrativeDivision.v1 && kafka-topics --bootstrap-server kafka-e2e:9092 --list | grep -Fxq poc.masters.municipality.v1
+        - >-
+          kafka-topics --bootstrap-server kafka-e2e:9092 --list
+          | grep -F -x
+          -e 'poc.hotel.v1'
+          -e 'poc.room.v1'
+          -e 'poc.reservation.v1'
+          -e 'poc.roomTypeInventory.v1'
+          -e 'poc.masters.country.v1'
+          -e 'poc.masters.administrativeDivision.v1'
+          -e 'poc.masters.municipality.v1'
+          | awk 'END { exit NR != 7 }'
       interval: 5s
       timeout: 10s
       start_period: 25s

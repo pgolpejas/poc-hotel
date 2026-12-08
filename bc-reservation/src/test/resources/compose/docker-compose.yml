@@ -103,16 +103,19 @@ services:
       test:
         - CMD-SHELL
         - >-
-          kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.hotel.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.reservation.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.roomTypeInventory.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.hotel.v1.dlq.group-reservation-hotel-projection
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1.dlq.group-reservation-room-projection
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.reservation.v1.dlq.group-reservation-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.roomTypeInventory.v1.dlq.group-roomTypeInventory-consumer
-          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1.dlq.group-reservation-master-country-consumer
+          kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list
+          | grep -F -x
+          -e 'poc.hotel.v1'
+          -e 'poc.room.v1'
+          -e 'poc.reservation.v1'
+          -e 'poc.roomTypeInventory.v1'
+          -e 'poc.masters.country.v1'
+          -e 'poc.hotel.v1.dlq.group-reservation-hotel-projection'
+          -e 'poc.room.v1.dlq.group-reservation-room-projection'
+          -e 'poc.reservation.v1.dlq.group-reservation-consumer'
+          -e 'poc.roomTypeInventory.v1.dlq.group-roomTypeInventory-consumer'
+          -e 'poc.masters.country.v1.dlq.group-reservation-master-country-consumer'
+          | awk 'END { exit NR != 10 }'
       interval: 5s
       timeout: 10s
       start_period: 25s
