@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.hotel.core.domain.exception.CustomValidationException;
 import com.reservation.domain.repository.HotelCountryFilterValidator;
@@ -18,6 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 
 class MasterCountryDataConsumerIT extends BaseITTest {
@@ -25,7 +28,8 @@ class MasterCountryDataConsumerIT extends BaseITTest {
   private static final String COUNTRY_ID = "ES";
 
   @Autowired
-  private MasterCountryDataConsumer masterCountryDataConsumer;
+  @Qualifier("handleMasterCountry")
+  private Consumer<Message<CountryEvent>> handleMasterCountry;
 
   @Autowired
   private MasterCountryMongoRepository masterCountryMongoRepository;
@@ -45,7 +49,7 @@ class MasterCountryDataConsumerIT extends BaseITTest {
 
   @Test
   void consumes_country_events_and_validates_filter_from_mongo() {
-    this.masterCountryDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryCreated", 0, true)).build());
 
     final MasterCountryDocument country =
@@ -53,14 +57,14 @@ class MasterCountryDataConsumerIT extends BaseITTest {
     assertThat(country.getLookupAliases()).contains("es", "esp", "spain");
     this.hotelCountryFilterValidator.validate(java.util.Set.of("ES", "Spain"));
 
-    this.masterCountryDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryUpdated", 1, false)).build());
 
     assertThatThrownBy(() -> this.hotelCountryFilterValidator.validate(java.util.Set.of("ES")))
         .isInstanceOf(CustomValidationException.class)
         .hasMessageContaining("ES");
 
-    this.masterCountryDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryDeleted", 2, null)).build());
 
     assertThat(this.masterCountryMongoRepository.findById(COUNTRY_ID)).isEmpty();

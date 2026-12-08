@@ -6,23 +6,28 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import com.hotel.inbox.InboxConsumer;
 import com.masters.event.v1.CountryEvent;
 import com.reservation.infrastructure.repository.mongo.entity.MasterCountryDocument;
 import com.reservation.infrastructure.repository.mongo.repository.MasterCountryMongoRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 @Slf4j
 public class MasterCountryDataConsumer {
 
   private final MasterCountryMongoRepository masterCountryMongoRepository;
 
+  public MasterCountryDataConsumer(
+      final MasterCountryMongoRepository masterCountryMongoRepository) {
+    this.masterCountryMongoRepository = masterCountryMongoRepository;
+  }
+
   @Bean
+  @InboxConsumer(consumerId = "group-reservation-master-country-consumer", backend = InboxConsumer.Backend.MONGODB)
   public Consumer<Message<CountryEvent>> handleMasterCountry() {
     return message -> {
       final CountryEvent event = message.getPayload();

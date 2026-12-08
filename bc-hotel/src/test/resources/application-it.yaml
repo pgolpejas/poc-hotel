@@ -63,7 +63,7 @@ spring:
   ######## Cloud stream Configuration  #########
   cloud:
     function:
-      definition: handleHotel;handleRoom
+      definition: handleHotel;handleRoom;handleMasterCountry;handleMasterAdministrativeDivision;handleMasterMunicipality
     stream:
       default:
         producer:
@@ -123,6 +123,9 @@ spring:
       #        avro:
       #          schema-locations: classpath:asyncapi/v1/imports/*.avsc
       bindings:
+        master-country-test-out-0:
+          destination: poc.masters.country.v1
+          contentType: application/*+avro
         handleHotel-in-0:
           destination: poc.hotel.v1
           contentType: application/*+avro

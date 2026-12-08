@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.hotel.core.domain.dto.PaginationResponse;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
@@ -23,6 +24,7 @@ import com.room.event.v1.RoomEvent;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.jdbc.Sql;
@@ -33,7 +35,8 @@ class RoomDataConsumerIT extends BaseITTest {
   private static final UUID ROOM_ID = UUID.fromString("d2a97f69-7fa0-4301-b498-128d78860828");
 
   @Autowired
-  private RoomDataConsumer roomDataConsumer;
+  @Qualifier("handleRoom")
+  private Consumer<Message<RoomEvent>> handleRoom;
 
   @Autowired
   private HotelRedisRepository hotelRedisRepository;
@@ -47,7 +50,7 @@ class RoomDataConsumerIT extends BaseITTest {
   @Test
   void when_room_event_and_hotel_does_not_exist_then_room_projection_is_kept() {
     this.cleanRedis();
-    this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomCreated", roomState(), null)));
+    this.handleRoom.accept(message(roomEvent("RoomCreated", roomState(), null)));
     assertThat(this.hotelRedisRepository.findById(HOTEL_ID)).isEmpty();
     assertThat(this.roomRepository.findByHotelId(HOTEL_ID)).hasSize(1);
     assertThat(this.findReservations().data()).isEmpty();
@@ -58,7 +61,7 @@ class RoomDataConsumerIT extends BaseITTest {
     this.cleanRedis();
     this.addHotelToRedis();
 
-    this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomCreated", roomState(), null)));
+    this.handleRoom.accept(message(roomEvent("RoomCreated", roomState(), null)));
 
     this.assertRoomStored();
     assertThat(this.findReservations().data()).isEmpty();
@@ -70,7 +73,7 @@ class RoomDataConsumerIT extends BaseITTest {
     this.cleanRedis();
     this.addHotelToRedis();
 
-    this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomUpdated", roomState(), null)));
+    this.handleRoom.accept(message(roomEvent("RoomUpdated", roomState(), null)));
 
     this.assertRoomStored();
     assertThat(this.findReservations().data()).hasSize(1);
@@ -102,7 +105,7 @@ class RoomDataConsumerIT extends BaseITTest {
     this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
     this.roomRepository.save(Room.builder().id(ROOM_ID).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
 
-    this.roomDataConsumer.handleRoom().accept(message(roomEvent("RoomDeleted", null, Map.of("hotelId", HOTEL_ID.toString()))));
+    this.handleRoom.accept(message(roomEvent("RoomDeleted", null, Map.of("hotelId", HOTEL_ID.toString()))));
 
     assertThat(this.roomRepository.findByHotelId(HOTEL_ID)).isEmpty();
   }

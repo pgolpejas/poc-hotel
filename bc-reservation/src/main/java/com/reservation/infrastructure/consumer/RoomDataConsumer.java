@@ -8,6 +8,7 @@ import java.util.UUID;
 import com.reservation.domain.model.Room;
 import com.reservation.domain.usecase.DeleteRoomDataCommand;
 import com.reservation.domain.usecase.CreateRoomDataCommand;
+import com.hotel.inbox.InboxConsumer;
 import com.room.event.v1.RoomEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class RoomDataConsumer {
    * @return the consumer
    */
   @Bean
+  @InboxConsumer(consumerId = "group-reservation-room-projection")
   public Consumer<Message<RoomEvent>> handleRoom() {
     return message -> {
       log.info("[DATA-INPUT-HEADER-RECEIVED]: {}", message.getHeaders());
@@ -60,7 +62,7 @@ public class RoomDataConsumer {
         this.createRoomDataCommand.createRoomData(room, UUID.fromString(state.getHotelId().toString()));
       }
 
-      log.info("{}: {}", message.getHeaders().get(EVENT_TYPE), message.getPayload());
+      log.info("{}: {}", message.getHeaders().get(EVENT_TYPE), event);
     };
   }
 

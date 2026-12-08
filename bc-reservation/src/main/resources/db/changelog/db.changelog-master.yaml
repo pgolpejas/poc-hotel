@@ -7,3 +7,5 @@ databaseChangeLog:
       file: classpath*:db/changelog/changes/0000000000001-aggregate-metadata.xml
   - include:
       file: classpath*:db/changelog/changes/0000000000002-scs-outbox.xml
+  - include:
+      file: classpath*:db/changelog/changes/0000000000004-inbox.xml

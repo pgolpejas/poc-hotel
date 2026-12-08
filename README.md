@@ -33,6 +33,7 @@ The codebase uses Java 25, Spring Boot 4.1, Spring Cloud Stream, PostgreSQL, Mon
 | `bc-hotel` | Manage hotels and rooms; validate addresses against locally consumed master data and publish hotel and room events. |
 | `bc-reservation` | Manage reservations and room-type inventory; consume hotel, room, reservation, inventory, and country events to maintain query projections. |
 | `hotel-core` | Shared CQRS contracts, pagination and criteria helpers, domain-event utilities, and common API error handling. |
+| `inbox-starter` | Optional idempotent-consumer starter with PostgreSQL and MongoDB adapters. |
 | `e2e-tests` | Optional Karate black-box tests for the master-data-to-reservation flow, enabled by the Maven `e2e` profile. |
 
 The transactional outbox is provided by the `scs-outbox-jdbc-starter` dependency; it is not a source module in this repository.
@@ -94,6 +95,40 @@ The local and E2E Compose configurations create these compacted topics:
 | `poc.room.v1` | `bc-hotel` | `bc-reservation` |
 | `poc.reservation.v1` | `bc-reservation` | `bc-reservation` informational projection |
 | `poc.roomTypeInventory.v1` | `bc-reservation` | `bc-reservation` |
+
+### Consumer idempotency and dead-letter queues
+
+All ten Kafka consumers in `bc-hotel` and `bc-reservation` pass each event through `inbox-starter` before applying
+their handler. The Inbox key is `(consumer_id, idempotence_id)`: `idempotence_id` comes from the event's stable
+`eventId`, while `consumer_id` is the consumer group's stable identity. Re-delivery to the same consumer is skipped;
+the same event can still be processed by a different consumer group.
+
+Both contexts store Inbox claims in their PostgreSQL database using the Liquibase `0000000000004-inbox` migration.
+The reservation master-country projection is stored in MongoDB and uses the Mongo adapter so the claim and projection
+share a Mongo transaction; its Mongo deployment must support transactions (replica set or sharded cluster). Some
+reservation consumers also update Redis or Mongo alongside PostgreSQL. Those external writes do not participate in
+the PostgreSQL transaction and must remain idempotent if a process crashes between the external write and Inbox commit.
+
+Failed messages are retried three times with exponential backoff (1–10 seconds). After the final failure, the Kafka
+binder publishes the original record to the dedicated DLQ for that binding. DLQs are provisioned explicitly because
+automatic topic creation is disabled; the local Compose files create them and include them in Kafka readiness checks.
+
+| Consumer binding | DLQ topic |
+|---|---|
+| `bc-hotel.handleHotel` | `poc.hotel.v1.dlq.group-hotel-consumer` |
+| `bc-hotel.handleRoom` | `poc.room.v1.dlq.group-room-consumer` |
+| `bc-hotel.handleMasterCountry` | `poc.masters.country.v1.dlq.group-hotel-master-country-consumer` |
+| `bc-hotel.handleMasterAdministrativeDivision` | `poc.masters.administrativeDivision.v1.dlq.group-hotel-master-administrative-division-consumer` |
+| `bc-hotel.handleMasterMunicipality` | `poc.masters.municipality.v1.dlq.group-hotel-master-municipality-consumer` |
+| `bc-reservation.handleHotel` | `poc.hotel.v1.dlq.group-reservation-hotel-projection` |
+| `bc-reservation.handleRoom` | `poc.room.v1.dlq.group-reservation-room-projection` |
+| `bc-reservation.handleReservation` | `poc.reservation.v1.dlq.group-reservation-consumer` |
+| `bc-reservation.handleRoomTypeInventory` | `poc.roomTypeInventory.v1.dlq.group-roomTypeInventory-consumer` |
+| `bc-reservation.handleMasterCountry` | `poc.masters.country.v1.dlq.group-reservation-master-country-consumer` |
+
+After correcting a failing record, operators can replay it from its DLQ to the original topic. The Inbox transaction
+rolls back on handler failure, so that replay can retry the same `eventId`; successfully handled events remain
+deduplicated.
 
 ### Event architecture and envelope
 

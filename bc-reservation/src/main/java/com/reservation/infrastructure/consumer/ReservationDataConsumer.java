@@ -12,6 +12,7 @@ import com.reservation.domain.usecase.CreateReservationDataCommand;
 import com.reservation.domain.usecase.DeleteReservationDataCommand;
 import com.reservation.event.v1.ReservationEvent;
 import com.reservation.event.v1.ReservationState;
+import com.hotel.inbox.InboxConsumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,7 @@ public class ReservationDataConsumer {
   private final DeleteReservationDataCommand deleteReservationDataCommand;
 
   @Bean
+  @InboxConsumer(consumerId = "group-reservation-consumer")
   public Consumer<Message<ReservationEvent>> handleReservation() {
     return message -> {
       log.info("[EVENT-INPUT-HEADER-RECEIVED]: {}", message.getHeaders());

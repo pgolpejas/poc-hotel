@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.hotel.core.domain.dto.PaginationResponse;
 import com.hotel.event.v1.HotelEvent;
@@ -24,6 +25,7 @@ import com.reservation.utils.BaseITTest;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.jdbc.Sql;
@@ -33,7 +35,8 @@ class HotelDataConsumerIT extends BaseITTest {
   private static final UUID HOTEL_ID = UUID.fromString("d1a97f69-7fa0-4301-b498-128d78860828");
 
   @Autowired
-  private HotelDataConsumer hotelDataConsumer;
+  @Qualifier("handleHotel")
+  private Consumer<Message<HotelEvent>> handleHotel;
 
   @Autowired
   private HotelRedisRepository hotelRedisRepository;
@@ -49,7 +52,7 @@ class HotelDataConsumerIT extends BaseITTest {
     this.cleanRedis();
     final HotelEvent event = hotelEvent("HotelCreated", hotelState());
 
-    this.hotelDataConsumer.handleHotel().accept(message(event));
+    this.handleHotel.accept(message(event));
 
     this.validateAddedHotelToHotelInRedis(event);
     assertThat(this.findReservations().data()).isEmpty();
@@ -61,7 +64,7 @@ class HotelDataConsumerIT extends BaseITTest {
     this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
     final HotelEvent event = hotelEvent("HotelUpdated", hotelState());
 
-    this.hotelDataConsumer.handleHotel().accept(message(event));
+    this.handleHotel.accept(message(event));
 
     this.validateAddedHotelToHotelInRedis(event);
     assertThat(this.findReservations().data()).isEmpty();
@@ -75,7 +78,7 @@ class HotelDataConsumerIT extends BaseITTest {
     this.roomRepository.save(Room.builder().id(roomId).roomTypeId(2).roomNumber("101").build(), HOTEL_ID);
     final HotelEvent event = hotelEvent("HotelUpdated", hotelState());
 
-    this.hotelDataConsumer.handleHotel().accept(message(event));
+    this.handleHotel.accept(message(event));
 
     this.validateAddedHotelToHotelInRedis(event);
     assertThat(this.findReservations().data()).hasSize(1);
@@ -89,7 +92,7 @@ class HotelDataConsumerIT extends BaseITTest {
     this.cleanRedis();
     this.hotelRedisRepository.save(HotelEntity.builder().id(HOTEL_ID).build());
 
-    this.hotelDataConsumer.handleHotel().accept(message(hotelEvent("HotelDeleted", null)));
+    this.handleHotel.accept(message(hotelEvent("HotelDeleted", null)));
 
     assertThat(this.hotelRedisRepository.findById(HOTEL_ID)).isEmpty();
   }
