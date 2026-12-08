@@ -109,7 +109,7 @@
         <swagger.annotations.version>3.0.0</swagger.annotations.version>
 
         <!-- observability-->
-        <otel.version>2.33.1</otel.version>
+        <otel.version>2.34.0</otel.version>
         <loki-logback-appender.version>2.1.0</loki-logback-appender.version>
 
     </properties>
