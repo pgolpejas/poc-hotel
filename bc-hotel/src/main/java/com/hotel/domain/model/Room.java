@@ -32,6 +32,7 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
 
   @Serial
   private static final long serialVersionUID = -7951604688458631729L;
+  private static final String FLOOR_FIELD = "floor";
 
   public record Details(
       Integer roomTypeId,
@@ -45,7 +46,7 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
       DomainValidator.aggregate(InvalidRoomError::new)
           .notNull("roomTypeId", roomTypeId)
           .notNull("hotelId", hotelId)
-          .notNull("floor", floor)
+          .notNull(FLOOR_FIELD, floor)
           .notNull("roomNumber", roomNumber)
           .validate();
     }
@@ -69,7 +70,7 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
         .notNull("id", id)
         .nonNegative("version", version)
         .notNull("metadata", metadata)
-        .notNull("floor", details.floor())
+        .notNull(FLOOR_FIELD, details.floor())
         .validate();
     this.id = id;
     this.version = version;
@@ -126,7 +127,7 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
     updated.registerEvent(AggregateDomainEvent.updated("Room", updated.id().value().toString(),
         now, user, updated.version(), List.of(
             AggregateFieldChange.of("name", value(this.name), value(updated.name)),
-            AggregateFieldChange.of("floor", this.floor.value(), updated.floor.value()),
+            AggregateFieldChange.of(FLOOR_FIELD, value(this.floor), value(updated.floor)),
             AggregateFieldChange.of("roomNumber", this.roomNumber.value(), updated.roomNumber.value()),
             AggregateFieldChange.of("available", this.available, updated.available)
         ).stream().filter(change -> !Objects.equals(change.oldValue(), change.newValue())).toList(),
@@ -211,10 +212,17 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
 
   private RoomState state() {
     return new RoomState(this.id.value().toString(), this.roomTypeId, this.hotelId.value().toString(),
-        value(this.name), this.floor.value(), this.roomNumber.value(), this.available);
+        value(this.name), value(this.floor), this.roomNumber.value(), this.available);
   }
 
   private static String value(final RoomName name) {
     return name == null ? null : name.value();
+  }
+
+  private static Integer value(final RoomFloor floor) {
+    if (floor == null) {
+      throw new InvalidRoomError(List.of(FLOOR_FIELD + " can not be null"));
+    }
+    return floor.value();
   }
 }
