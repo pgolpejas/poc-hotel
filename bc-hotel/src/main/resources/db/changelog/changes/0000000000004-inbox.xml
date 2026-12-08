@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.6.xsd">
+  <changeSet author="poc-hotel" id="0000000000004-inbox">
+    <createTable tableName="inbox_message">
+      <column name="consumer_id" type="varchar(200)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="inbox_message_pk"/>
+      </column>
+      <column name="idempotence_id" type="varchar(255)">
+        <constraints nullable="false" primaryKey="true" primaryKeyName="inbox_message_pk"/>
+      </column>
+      <column name="received_at" type="timestamp with time zone" defaultValueComputed="CURRENT_TIMESTAMP">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+  </changeSet>
+</databaseChangeLog>

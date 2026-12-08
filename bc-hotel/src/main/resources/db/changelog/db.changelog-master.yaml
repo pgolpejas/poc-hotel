@@ -9,3 +9,5 @@ databaseChangeLog:
       file: classpath*:db/changelog/changes/0000000000002-scs-outbox.xml
   - include:
       file: classpath*:db/changelog/changes/0000000000003-master-data-projection.xml
+  - include:
+      file: classpath*:db/changelog/changes/0000000000004-inbox.xml

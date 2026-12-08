@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.hotel.core.domain.dto.PaginationResponse;
 import com.reservation.domain.dto.AggregatedReservationCriteria;
@@ -25,6 +26,7 @@ import com.reservation.utils.BaseITTest;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.jdbc.Sql;
@@ -32,7 +34,8 @@ import org.springframework.test.context.jdbc.Sql;
 class ReservationDataConsumerIT extends BaseITTest {
 
   @Autowired
-  private ReservationDataConsumer reservationDataConsumer;
+  @Qualifier("handleReservation")
+  private Consumer<Message<ReservationEvent>> handleReservation;
 
   @Autowired
   private HotelRedisRepository hotelRedisRepository;
@@ -56,7 +59,8 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
-    this.reservationDataConsumer.handleReservation().accept(message);
+    this.handleReservation.accept(message);
+    this.handleReservation.accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
         this.getAggregatedReservationPaginationResponse();
@@ -84,7 +88,7 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
-    this.reservationDataConsumer.handleReservation().accept(message);
+    this.handleReservation.accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
         this.getAggregatedReservationPaginationResponse();
@@ -117,7 +121,7 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
-    this.reservationDataConsumer.handleReservation().accept(message);
+    this.handleReservation.accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
         this.getAggregatedReservationPaginationResponse();
@@ -150,7 +154,7 @@ class ReservationDataConsumerIT extends BaseITTest {
 
     final Message<ReservationEvent> message = createReservationEventMessage(reservationEvent);
 
-    this.reservationDataConsumer.handleReservation().accept(message);
+    this.handleReservation.accept(message);
 
     final PaginationResponse<AggregatedReservation> paginationResponse =
         this.getAggregatedReservationPaginationResponse();
@@ -172,7 +176,7 @@ class ReservationDataConsumerIT extends BaseITTest {
   void when_reservation_deleted_then_remove_aggregated_reservation() {
     this.cleanRedis();
     final ReservationEvent reservationEvent = createReservationEvent();
-    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(reservationEvent));
+    this.handleReservation.accept(createReservationEventMessage(reservationEvent));
 
     final ReservationEvent deletedEvent = ReservationEvent.newBuilder()
         .setEventId(UUID.randomUUID().toString())
@@ -183,7 +187,7 @@ class ReservationDataConsumerIT extends BaseITTest {
         .setVersion(1)
         .setState(null)
         .build();
-    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(deletedEvent));
+    this.handleReservation.accept(createReservationEventMessage(deletedEvent));
 
     assertThat(this.aggregatedReservationRepository.findById(RESERVATION_ID)).isEmpty();
     assertThat(this.aggregatedReservationRepository.searchByMongo(AggregatedReservationCriteria.builder()
@@ -200,7 +204,7 @@ class ReservationDataConsumerIT extends BaseITTest {
     this.cleanRedis();
     final ReservationEvent reservationEvent = createReservationEvent(null);
 
-    this.reservationDataConsumer.handleReservation().accept(createReservationEventMessage(reservationEvent));
+    this.handleReservation.accept(createReservationEventMessage(reservationEvent));
 
     assertThat(this.getAggregatedReservationPaginationResponse().data()).singleElement()
         .extracting(reservation -> reservation.getReservation().status())

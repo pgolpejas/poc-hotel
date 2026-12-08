@@ -1,0 +1,6 @@
+inbox:
+  enabled: true
+  postgresql:
+    enabled: true
+    # Activar solo para desarrollo. En producción, aplicar schema-postgresql.sql con la herramienta de migraciones.
+    initialize-schema: false

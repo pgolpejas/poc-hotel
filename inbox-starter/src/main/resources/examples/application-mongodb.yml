@@ -1,0 +1,5 @@
+inbox:
+  enabled: true
+  mongodb:
+    enabled: true
+    collection: inbox_message

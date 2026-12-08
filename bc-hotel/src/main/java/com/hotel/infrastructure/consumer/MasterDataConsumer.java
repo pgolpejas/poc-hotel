@@ -2,6 +2,7 @@ package com.hotel.infrastructure.consumer;
 
 import java.util.function.Consumer;
 
+import com.hotel.inbox.InboxConsumer;
 import com.hotel.infrastructure.repository.MasterDataProjectionStore;
 import com.masters.event.v1.AdministrativeDivisionEvent;
 import com.masters.event.v1.CountryEvent;
@@ -23,6 +24,7 @@ public class MasterDataConsumer {
   private final MasterDataProjectionStore projectionStore;
 
   @Bean
+  @InboxConsumer(consumerId = "group-hotel-master-country-consumer")
   public Consumer<Message<CountryEvent>> handleMasterCountry() {
     return message -> {
       final CountryEvent event = message.getPayload();
@@ -43,6 +45,7 @@ public class MasterDataConsumer {
   }
 
   @Bean
+  @InboxConsumer(consumerId = "group-hotel-master-administrative-division-consumer")
   public Consumer<Message<AdministrativeDivisionEvent>> handleMasterAdministrativeDivision() {
     return message -> {
       final AdministrativeDivisionEvent event = message.getPayload();
@@ -66,6 +69,7 @@ public class MasterDataConsumer {
   }
 
   @Bean
+  @InboxConsumer(consumerId = "group-hotel-master-municipality-consumer")
   public Consumer<Message<MunicipalityEvent>> handleMasterMunicipality() {
     return message -> {
       final MunicipalityEvent event = message.getPayload();

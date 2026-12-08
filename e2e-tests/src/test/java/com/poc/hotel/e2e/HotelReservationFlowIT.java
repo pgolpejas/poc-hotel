@@ -92,15 +92,19 @@ class HotelReservationFlowIT {
             ? "com.reservation.ReservationApplication"
             : "com.masters.MastersApplication";
     final Path logFile = this.logsDirectory.resolve(module + ".log");
-    final Process process = new ProcessBuilder(
+    final List<String> command = new ArrayList<>(List.of(
         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
         "-cp",
         this.runtimeClasspathFor(module),
         "-Dorg.apache.avro.SERIALIZABLE_PACKAGES=com.hotel.event.v1,com.room.event.v1,"
             + "com.reservation.event.v1,com.roomTypeInventory.event.v1,com.masters.event.v1",
         "-Dspring.docker.compose.enabled=false",
-        "-Dserver.port=" + port,
-        mainClass)
+        "-Dserver.port=" + port));
+    if ("bc-reservation".equals(module)) {
+      command.add("-Dspring.mongodb.uri=mongodb://localhost:31010/admin?replicaSet=rs0");
+    }
+    command.add(mainClass);
+    final Process process = new ProcessBuilder(command)
         .directory(this.projectRoot.resolve(module).toFile())
         .redirectErrorStream(true)
         .redirectOutput(ProcessBuilder.Redirect.to(logFile.toFile()))

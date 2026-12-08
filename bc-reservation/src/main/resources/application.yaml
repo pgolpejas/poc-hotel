@@ -63,7 +63,7 @@ spring:
 
   ######## Mongo Configuration  #########
   mongodb:
-    uri: mongodb://admin:password@localhost:31010/admin?authMechanism=SCRAM-SHA-256
+    uri: mongodb://admin:password@localhost:31010/admin?authMechanism=SCRAM-SHA-256&replicaSet=rs0
     auto-index-creation: true
     representation:
       uuid: standard
@@ -76,9 +76,38 @@ spring:
       default:
         producer:
           useNativeEncoding: true
-      #        consumer:
-      #          useNativeEncoding: true
+        consumer:
+          maxAttempts: 3
+          backOffInitialInterval: 1000
+          backOffMaxInterval: 10000
+          backOffMultiplier: 2
       kafka:
+        bindings:
+          handleHotel-in-0:
+            consumer:
+              enableDlq: true
+              dlqName: poc.hotel.v1.dlq.group-reservation-hotel-projection
+              dlqPartitions: 1
+          handleRoom-in-0:
+            consumer:
+              enableDlq: true
+              dlqName: poc.room.v1.dlq.group-reservation-room-projection
+              dlqPartitions: 1
+          handleReservation-in-0:
+            consumer:
+              enableDlq: true
+              dlqName: poc.reservation.v1.dlq.group-reservation-consumer
+              dlqPartitions: 1
+          handleRoomTypeInventory-in-0:
+            consumer:
+              enableDlq: true
+              dlqName: poc.roomTypeInventory.v1.dlq.group-roomTypeInventory-consumer
+              dlqPartitions: 1
+          handleMasterCountry-in-0:
+            consumer:
+              enableDlq: true
+              dlqName: poc.masters.country.v1.dlq.group-reservation-master-country-consumer
+              dlqPartitions: 1
         binder:
           defaultBrokerPort: 19092
 
@@ -229,6 +258,13 @@ info:
   title: '@project.name@'
   version: '@project.version@'
   description: '@project.description@'
+
+inbox:
+  enabled: true
+  postgresql:
+    enabled: true
+  mongodb:
+    enabled: true
 
 ######## Logger Configuration  #########
 logging:

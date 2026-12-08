@@ -32,4 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 /**/mongodb/
+!inbox-starter/src/main/java/com/hotel/inbox/mongodb/
+!inbox-starter/src/main/java/com/hotel/inbox/mongodb/**
+!inbox-starter/src/test/java/com/hotel/inbox/mongodb/
+!inbox-starter/src/test/java/com/hotel/inbox/mongodb/**
 /config/

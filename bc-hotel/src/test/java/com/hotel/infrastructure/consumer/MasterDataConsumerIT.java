@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.hotel.core.domain.exception.CustomValidationException;
 import com.hotel.infrastructure.repository.MasterDataProjectionStore;
@@ -18,7 +19,9 @@ import com.masters.event.v1.MunicipalityEvent;
 import com.masters.event.v1.MunicipalityState;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 
 class MasterDataConsumerIT extends BaseITTest {
@@ -28,7 +31,16 @@ class MasterDataConsumerIT extends BaseITTest {
   private static final String MUNICIPALITY_ID = "d27a97f6-7fa0-4301-b498-128d78860828";
 
   @Autowired
-  private MasterDataConsumer masterDataConsumer;
+  @Qualifier("handleMasterCountry")
+  private Consumer<Message<CountryEvent>> handleMasterCountry;
+
+  @Autowired
+  @Qualifier("handleMasterAdministrativeDivision")
+  private Consumer<Message<AdministrativeDivisionEvent>> handleMasterAdministrativeDivision;
+
+  @Autowired
+  @Qualifier("handleMasterMunicipality")
+  private Consumer<Message<MunicipalityEvent>> handleMasterMunicipality;
 
   @Autowired
   private MasterDataProjectionStore projectionStore;
@@ -38,11 +50,11 @@ class MasterDataConsumerIT extends BaseITTest {
 
   @Test
   void consumes_compacted_master_events_and_validates_hotel_address_from_postgres() {
-    this.masterDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryCreated", 0, true)).build());
-    this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
+    this.handleMasterAdministrativeDivision.accept(
         MessageBuilder.withPayload(this.divisionEvent("AdministrativeDivisionCreated", 0, "Madrid", true)).build());
-    this.masterDataConsumer.handleMasterMunicipality().accept(
+    this.handleMasterMunicipality.accept(
         MessageBuilder.withPayload(this.municipalityEvent("MunicipalityCreated", 0, "Madrid", true)).build());
 
     this.projectionStore.validate("esp", "madrid", "MAD");
@@ -53,21 +65,21 @@ class MasterDataConsumerIT extends BaseITTest {
     assertThat(this.jdbcTemplate.queryForObject(
         "SELECT count(*) FROM master_municipality_projection", Integer.class)).isEqualTo(1);
 
-    this.masterDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryUpdated", 1, true)).build());
-    this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
+    this.handleMasterAdministrativeDivision.accept(
         MessageBuilder.withPayload(this.divisionEvent(
             "AdministrativeDivisionUpdated", 1, "Comunidad de Madrid", true)).build());
-    this.masterDataConsumer.handleMasterMunicipality().accept(
+    this.handleMasterMunicipality.accept(
         MessageBuilder.withPayload(this.municipalityEvent("MunicipalityUpdated", 1, "Madrid capital", true))
             .build());
     this.projectionStore.validate("ESP", "Comunidad de Madrid", "Madrid capital");
 
-    this.masterDataConsumer.handleMasterMunicipality().accept(
+    this.handleMasterMunicipality.accept(
         MessageBuilder.withPayload(this.municipalityEvent("MunicipalityDeleted", 2, null, null)).build());
-    this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
+    this.handleMasterAdministrativeDivision.accept(
         MessageBuilder.withPayload(this.divisionEvent("AdministrativeDivisionDeleted", 2, null, null)).build());
-    this.masterDataConsumer.handleMasterCountry().accept(
+    this.handleMasterCountry.accept(
         MessageBuilder.withPayload(this.countryEvent("CountryDeleted", 2, null)).build());
 
     assertThat(this.jdbcTemplate.queryForObject(
@@ -79,6 +91,36 @@ class MasterDataConsumerIT extends BaseITTest {
     assertThatThrownBy(() -> this.projectionStore.validate("ES", "Madrid", "Madrid"))
         .isInstanceOf(CustomValidationException.class)
         .hasMessageContaining("country");
+  }
+
+  @Test
+  void discards_duplicate_event_for_same_consumer() {
+    final CountryEvent event = this.countryEvent("CountryCreated", 0, true);
+    final var message = MessageBuilder.withPayload(event).build();
+
+    this.handleMasterCountry.accept(message);
+    this.handleMasterCountry.accept(message);
+
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM master_country_projection", Integer.class)).isEqualTo(1);
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM inbox_message WHERE consumer_id = ? AND idempotence_id = ?",
+        Integer.class, "group-hotel-master-country-consumer", event.getEventId().toString())).isEqualTo(1);
+  }
+
+  @Test
+  void sameEventIdCanBeProcessedByDifferentConsumers() {
+    final String eventId = UUID.randomUUID().toString();
+    final CountryEvent country = this.countryEvent("CountryCreated", 0, true);
+    country.setEventId(eventId);
+    final MunicipalityEvent municipality = this.municipalityEvent("MunicipalityCreated", 0, "Madrid", true);
+    municipality.setEventId(eventId);
+
+    this.handleMasterCountry.accept(MessageBuilder.withPayload(country).build());
+    this.handleMasterMunicipality.accept(MessageBuilder.withPayload(municipality).build());
+
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM inbox_message WHERE idempotence_id = ?", Integer.class, eventId)).isEqualTo(2);
   }
 
   private CountryEvent countryEvent(
