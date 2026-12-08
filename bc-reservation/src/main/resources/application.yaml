@@ -63,7 +63,7 @@ spring:
 
   ######## Mongo Configuration  #########
   mongodb:
-    uri: mongodb://admin:password@localhost:31010/admin?authMechanism=SCRAM-SHA-256&replicaSet=rs0
+    uri: mongodb://localhost:31010/admin?directConnection=true
     auto-index-creation: true
     representation:
       uuid: standard

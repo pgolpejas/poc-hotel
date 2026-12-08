@@ -11,18 +11,16 @@
   <appender name="LOKI" class="com.github.loki4j.logback.Loki4jAppender">
     <http>
       <url>http://localhost:3100/loki/api/v1/push</url>
+      <tenantId>tenant1</tenantId>
     </http>
-    <format>
-      <label>
-        <pattern>app=${name},host=${HOSTNAME},level=%level</pattern>
-        <readMarkers>true</readMarkers>
-      </label>
-      <message>
-        <pattern>{"level":"%level", "class":"%logger{36}", "thread":"%thread", "message":"%message", "requestId":"%X{X-Request-ID}", "traceId":"%X{trace_id}", "spanId":"%X{span_id}"}</pattern>
-      </message>
-
-      <sortByTime>true</sortByTime>
-    </format>
+    <labels>
+      app=${name}
+      host=${HOSTNAME}
+      level=%level
+    </labels>
+    <message>
+      <pattern>{"level":"%level", "class":"%logger{36}", "thread":"%thread", "message":"%message", "requestId":"%X{X-Request-ID}", "traceId":"%X{trace_id}", "spanId":"%X{span_id}"}</pattern>
+    </message>
   </appender>
 
   <springProfile name="des">

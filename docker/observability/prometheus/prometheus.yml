@@ -22,7 +22,7 @@ scrape_configs:
     metrics_path: /actuator/prometheus
 
     static_configs:
-      - targets: [ 'host.docker.internal:8080' ]
+      - targets: [ 'host.docker.internal:9080' ]
         
   - job_name: 'bc-reservation'
 
@@ -32,5 +32,5 @@ scrape_configs:
     metrics_path: /actuator/prometheus
 
     static_configs:
-      - targets: [ 'host.docker.internal:8081' ]        
+      - targets: [ 'host.docker.internal:9081' ]
 

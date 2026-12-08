@@ -303,6 +303,36 @@ Generate a SonarCloud analysis with `SONAR_TOKEN` configured:
 mvn sonar:sonar -Dsonar.token="$SONAR_TOKEN"
 ```
 
-## Observability
+## Observability ##
 
-The local Compose stack includes the project's Grafana, Loki, and Tempo components. Open Grafana at <http://localhost:3000>. OpenTelemetry Java agent settings are configurable through the service environment.
+The local observability stack is Grafana, Loki, Prometheus and Tempo 3.1.0. Prometheus scrapes Micrometer metrics from each service, the `des` Spring profile sends application logs directly to Loki, and the OpenTelemetry Java agent exports traces to Tempo over OTLP/gRPC.
+
+### Start BC apps with observability in IntelliJ ###
+
+Prerequisites: Docker Compose, JDK 25, and Maven dependencies imported in IntelliJ. The committed run configurations use the OpenTelemetry Java agent version declared by the root `pom.xml` (`otel.version`, currently `2.33.1`); Maven resolves it under `~/.m2`, so no manual download into `~/Downloads` is required.
+
+Start the infrastructure from the repository root:
+
+```shell
+docker compose -f docker/docker-compose.yml up -d hotel-db reservation-db reservation-mongodb redis kafka-broker-1 schema-registry loki-local prometheus-local tempo-local grafana-local
+```
+
+In IntelliJ, select **HotelApplication OBS** or **ReservationApplication OBS** and click **Run**. Both configurations activate the `des` profile and export traces to the local Tempo OTLP/gRPC receiver at `127.0.0.1:4317`. Hotel runs as `bc-hotel` on port `9080`; Reservation runs as `bc-reservation` on port `9081`.
+The development MongoDB replica set is unauthenticated, bound to `127.0.0.1:31010`, and configured as a direct single-node connection for the host application; do not expose this local configuration to an untrusted network.
+
+### Verify logs, metrics and traces ###
+
+Generate a request for each application you start and confirm it is healthy:
+
+```shell
+curl -fsS http://localhost:9080/actuator/health
+curl -fsS http://localhost:9081/actuator/health
+```
+
+Then verify each signal:
+
+- **Traces:** open Grafana at <http://localhost:3001>, go to **Explore → Tempo**, search for `bc-hotel` or `bc-reservation`, and run the query. Health requests should appear as HTTP server spans.
+- **Metrics:** open Prometheus at <http://localhost:9090/targets>; each running application should be **UP**. Query `up{job="bc-hotel"}` or `up{job="bc-reservation"}` and expect `1`. Scrape endpoints are <http://localhost:9080/actuator/prometheus> and <http://localhost:9081/actuator/prometheus>.
+- **Logs:** in Grafana **Explore → Loki**, query `{app="bc-hotel"}` or `{app="bc-reservation"}`. Startup and request logs should be present; the `des` profile enables the Loki appender.
+
+Grafana is provisioned with Prometheus, Tempo and Loki datasources. The Compose host ports are Grafana `3001`, Prometheus `9090`, Loki `3100`, and Tempo OTLP/gRPC `4317` (Tempo's HTTP port is `3110`). Prometheus targets use the application ports `9080` (BC-Hotel) and `9081` (BC-Reservation).
