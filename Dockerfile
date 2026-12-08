@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21.0.13.1_2-jre-alpine
+FROM eclipse-temurin:25.0.5_8-jre-alpine
 ARG VERSION
 ARG JAR_FILE=poc-hotel-$VERSION.jar
 

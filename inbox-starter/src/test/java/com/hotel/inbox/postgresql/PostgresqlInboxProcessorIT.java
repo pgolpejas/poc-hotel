@@ -22,7 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class PostgresqlInboxProcessorIT {
 
   @Container
-  private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+  private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6");
 
   private JdbcTemplate jdbcTemplate;
 

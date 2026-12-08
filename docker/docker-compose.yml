@@ -9,9 +9,8 @@ services:
       POSTGRES_DB: hotel-db
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
-      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - 5532:5432
+      - "127.0.0.1:5532:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready"]
       interval: 5s
@@ -32,7 +31,7 @@ services:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
     ports:
-      - 5533:5432
+      - "127.0.0.1:5533:5432"
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready" ]
       interval: 5s
@@ -53,7 +52,7 @@ services:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
     ports:
-      - 5534:5432
+      - "127.0.0.1:5534:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready"]
       interval: 5s
@@ -219,7 +218,7 @@ services:
       - shared-des
 
   akhq-local:
-    image: tchiotludo/akhq
+    image: tchiotludo/akhq:0.29.2
     hostname: akhq-local
     container_name: akhq-local
     depends_on:
@@ -249,7 +248,7 @@ services:
       - poc-hotel-local-des
 
   prometheus-local:
-    image: prom/prometheus
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
@@ -271,7 +270,7 @@ services:
       - poc-hotel-local-des
 
   grafana-local:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: grafana
     restart: always
     ports:
