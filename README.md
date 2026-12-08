@@ -10,6 +10,14 @@
 ![coverage](.github/badges/jacocoBCReservation.svg)
 ![branches](.github/badges/branchesBCReservation.svg)
 
+### BC-Masters
+![coverage](.github/badges/jacocoBCMasters.svg)
+![branches](.github/badges/branchesBCMasters.svg)
+
+### Inbox Starter
+![coverage](.github/badges/jacocoInboxStarter.svg)
+![branches](.github/badges/branchesInboxStarter.svg)
+
 ### SonarCloud
 [![SonarCloud](https://sonarcloud.io/images/project_badges/sonarcloud-black.svg)](https://sonarcloud.io/dashboard?id=poc-hotel)
 

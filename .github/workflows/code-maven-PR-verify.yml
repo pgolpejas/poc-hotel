@@ -114,6 +114,30 @@ jobs:
           branches-label: branches (BC-Reservation)
           workflow-summary-heading: JaCoCo Test Coverage Summary BC-Reservation
 
+      - name: Generate JaCoCo Badges for BC-Masters
+        id: jacocoBCMasters
+        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        with:
+          generate-branches-badge: true
+          jacoco-csv-file: bc-masters/target/site/jacoco/jacoco.csv
+          coverage-badge-filename: jacocoBCMasters.svg
+          branches-badge-filename: branchesBCMasters.svg
+          coverage-label: coverage (BC-Masters)
+          branches-label: branches (BC-Masters)
+          workflow-summary-heading: JaCoCo Test Coverage Summary BC-Masters
+
+      - name: Generate JaCoCo Badges for Inbox Starter
+        id: jacocoInboxStarter
+        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        with:
+          generate-branches-badge: true
+          jacoco-csv-file: inbox-starter/target/site/jacoco/jacoco.csv
+          coverage-badge-filename: jacocoInboxStarter.svg
+          branches-badge-filename: branchesInboxStarter.svg
+          coverage-label: coverage (Inbox Starter)
+          branches-label: branches (Inbox Starter)
+          workflow-summary-heading: JaCoCo Test Coverage Summary Inbox Starter
+
       - name: Upload JaCoCo coverage report for BC-Hotel
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
@@ -125,6 +149,18 @@ jobs:
         with:
           name: jacoco-report-bc-reservation
           path: bc-reservation/target/site/jacoco/
+
+      - name: Upload JaCoCo coverage report for BC-Masters
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: jacoco-report-bc-masters
+          path: bc-masters/target/site/jacoco/
+
+      - name: Upload JaCoCo coverage report for Inbox Starter
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: jacoco-report-inbox-starter
+          path: inbox-starter/target/site/jacoco/
 
       - name: Sonar
         env:
