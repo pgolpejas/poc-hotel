@@ -8,13 +8,16 @@ import java.util.UUID;
 import com.reservation.domain.model.Hotel;
 import com.reservation.domain.model.Room;
 import com.reservation.infrastructure.repository.mongo.entity.AggregatedReservationDocument;
+import com.reservation.infrastructure.repository.mongo.entity.MasterCountryDocument;
 import com.reservation.infrastructure.repository.mongo.repository.AggregatedReservationMongoRepository;
+import com.reservation.infrastructure.repository.mongo.repository.MasterCountryMongoRepository;
 import com.reservation.openapi.model.AggregatedReservationCriteriaDto;
 import com.reservation.openapi.model.AggregatedReservationPaginationResponse;
 import com.reservation.utils.BaseITTest;
 import com.reservation.utils.RequestUtils;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,9 +42,31 @@ class ReservationInformationalControllerIT extends BaseITTest {
   @Autowired
   private AggregatedReservationMongoRepository aggregatedReservationMongoRepository;
 
+  @Autowired
+  private MasterCountryMongoRepository masterCountryMongoRepository;
+
+  @BeforeEach
+  void seedMasterCountries() {
+    this.masterCountryMongoRepository.save(country("US", "USA", "United States"));
+    this.masterCountryMongoRepository.save(country("ES", "ESP", "Spain"));
+  }
+
   @AfterEach
   void tearDown() {
     this.aggregatedReservationMongoRepository.deleteAll();
+    this.masterCountryMongoRepository.deleteAll();
+  }
+
+  private static MasterCountryDocument country(
+      final String isoAlpha2, final String isoAlpha3, final String name) {
+    return MasterCountryDocument.builder()
+        .id(isoAlpha2)
+        .isoAlpha3(isoAlpha3)
+        .name(name)
+        .active(true)
+        .version(0)
+        .lookupAliases(Set.of(isoAlpha2.toLowerCase(), isoAlpha3.toLowerCase(), name.toLowerCase()))
+        .build();
   }
 
   @Nested
@@ -74,6 +99,25 @@ class ReservationInformationalControllerIT extends BaseITTest {
       final ResponseEntity<AggregatedReservationPaginationResponse> response = ReservationInformationalControllerIT.this.restTemplate
           .exchange(MAPPING + SEARCH_PATH, HttpMethod.POST, RequestUtils.buildRequest(null, criteria),
               AggregatedReservationPaginationResponse.class, criteria);
+      Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void when_reservations_filter_by_unknown_country_should_return_bad_request() {
+      final AggregatedReservationCriteriaDto criteria = new AggregatedReservationCriteriaDto()
+          .from(LocalDate.parse("2025-01-01"))
+          .to(LocalDate.parse("2025-01-01"))
+          .hotelCountries(Set.of("UNKNOWN"))
+          .sortBy("start_date")
+          .sortDirection("ASC")
+          .page(0)
+          .limit(10);
+
+      final ResponseEntity<AggregatedReservationPaginationResponse> response =
+          ReservationInformationalControllerIT.this.restTemplate.exchange(
+              MAPPING + SEARCH_PATH, HttpMethod.POST, RequestUtils.buildRequest(null, criteria),
+              AggregatedReservationPaginationResponse.class, criteria);
+
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
@@ -195,6 +239,7 @@ class ReservationInformationalControllerIT extends BaseITTest {
               .build())
           .build();
     }
+
   }
 
 }

@@ -60,6 +60,11 @@ channels:
       operationId: consumeRoomTypeInventoryEvent
       message:
         $ref: '#/components/messages/RoomTypeInventoryEvent'
+  poc.masters.country.v1:
+    subscribe:
+      operationId: consumeCountryMasterData
+      message:
+        $ref: '#/components/messages/CountryEvent'
 components:
   messages:
     HotelEvent:
@@ -90,3 +95,10 @@ components:
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
         $ref: 'v1/imports/roomTypeInventory_event.avsc'
+    CountryEvent:
+      name: CountryEvent
+      title: Master country event
+      contentType: application/*+avro
+      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
+      payload:
+        $ref: 'v1/imports/country_event.avsc'

@@ -21,6 +21,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UpdateReservationCommandHandler implements UpdateReservationCommand {
 
+  private static final String SYSTEM_USER = "system";
+
   private final ReservationRepository reservationRepository;
   private final RoomTypeInventoryRepository roomTypeInventoryRepository;
   private final ReservationRepositoryMapper reservationRepositoryMapper;
@@ -42,19 +44,19 @@ public class UpdateReservationCommandHandler implements UpdateReservationCommand
       this.roomTypeInventoryRepository
           .findByReservationDates(aggregate.hotelId().value(), aggregate.roomTypeId(),
               aggregate.dates().start(), aggregate.dates().end())
-          .forEach(roomTypeInventory -> roomTypeInventory.releaseOne(Instant.now(), "system")
+          .forEach(roomTypeInventory -> roomTypeInventory.releaseOne(Instant.now(), SYSTEM_USER)
               .ifPresent(this.roomTypeInventoryRepository::save));
 
       this.roomTypeInventoryRepository
           .findByReservationDates(candidate.hotelId(), candidate.roomTypeId(), candidate.start(),
               candidate.end())
-          .forEach(roomTypeInventory -> roomTypeInventory.reserveOne(Instant.now(), "system")
+          .forEach(roomTypeInventory -> roomTypeInventory.reserveOne(Instant.now(), SYSTEM_USER)
               .ifPresent(this.roomTypeInventoryRepository::save));
     }
 
     aggregate.update(candidate.roomTypeId(), new GuestId(candidate.guestId()), newDates,
         candidate.status() == null ? null : new ReservationStatus(candidate.status()),
-        Instant.now(), "system")
+        Instant.now(), SYSTEM_USER)
       .ifPresent(this.reservationRepository::save);
   }
 }

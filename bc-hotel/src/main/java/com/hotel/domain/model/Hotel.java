@@ -26,6 +26,8 @@ import com.hotel.domain.id.hotel.HotelVersion;
  */
 public final class Hotel extends AggregateRoot<HotelId> implements Serializable {
 
+  private static final String ENTITY_TYPE = "Hotel";
+
   @Serial
   private static final long serialVersionUID = 7619183896070437504L;
 
@@ -55,7 +57,7 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
   public static Hotel create(final HotelId id, final HotelName name, final Address address,
       final Instant now, final String user) {
     final Hotel hotel = new Hotel(id, HotelVersion.initial(), name, address, Metadata.create(now, user));
-    hotel.registerEvent(AggregateDomainEvent.created("Hotel", hotel.id().value().toString(),
+    hotel.registerEvent(AggregateDomainEvent.created(ENTITY_TYPE, hotel.id().value().toString(),
         now, user, hotel.version().value(), hotel.state()));
     return hotel;
   }
@@ -84,7 +86,7 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
     }
     final Hotel updated = new Hotel(this.id, this.version.next(), newName, newAddress,
         this.metadata.update(now, user));
-    updated.registerEvent(AggregateDomainEvent.updated("Hotel", updated.id().value().toString(),
+    updated.registerEvent(AggregateDomainEvent.updated(ENTITY_TYPE, updated.id().value().toString(),
         now, user, updated.version().value(), List.of(
             AggregateFieldChange.of("name", this.name.value(), updated.name.value()),
             AggregateFieldChange.of("address", this.address.street(), updated.address.street()),
@@ -104,7 +106,7 @@ public final class Hotel extends AggregateRoot<HotelId> implements Serializable 
     }
     final Hotel deleted = new Hotel(this.id, this.version.next(), this.name, this.address,
         this.metadata.update(now, user).delete(now, user));
-    deleted.registerEvent(AggregateDomainEvent.deleted("Hotel", deleted.id().value().toString(),
+    deleted.registerEvent(AggregateDomainEvent.deleted(ENTITY_TYPE, deleted.id().value().toString(),
         now, user, deleted.version().value()));
     return Optional.of(deleted);
   }

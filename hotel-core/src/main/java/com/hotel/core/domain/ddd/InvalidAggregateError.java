@@ -4,7 +4,7 @@ import java.io.Serial;
 import java.util.List;
 
 /** Generic invalid aggregate state raised by {@link DomainValidator}. */
-public final class InvalidAggregateError extends InvalidDomainError {
+public final class InvalidAggregateError extends DomainError {
 
   @Serial
   private static final long serialVersionUID = 1122334455667788L;

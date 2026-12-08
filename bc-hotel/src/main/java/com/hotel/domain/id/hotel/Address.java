@@ -21,8 +21,4 @@ public record Address(String street, String city, String state, String country, 
         .maxSize("postalCode", postalCode, 10)
         .validate();
   }
-
-  public String street() {
-    return this.street;
-  }
 }

@@ -35,9 +35,9 @@ class RoomRepositoryIT extends BaseITTest {
 
   private static Room newRoom(final UUID id, final Integer roomTypeId, final int floor, final String roomNumber,
       final String name, final boolean available) {
-    return Room.create(new RoomId(id), roomTypeId, new HotelId(HOTEL_ID),
+    return Room.create(new RoomId(id), new Room.Details(roomTypeId, new HotelId(HOTEL_ID),
         name == null ? null : new RoomName(name), new RoomFloor(floor), new RoomNumber(roomNumber),
-        available, java.time.Instant.now(), "it-user");
+        available), java.time.Instant.now(), "it-user");
   }
 
 

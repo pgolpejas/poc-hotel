@@ -18,6 +18,23 @@ Feature: Create a hotel and reserve one of its rooms across services
     And request
       """
       {
+        id: '#(UUID.randomUUID().toString())',
+        name: 'Invalid E2E Hotel',
+        address: '1 E2E Street',
+        city: 'Unknown',
+        state: 'Madrid',
+        country: 'ES',
+        postalCode: '28001'
+      }
+      """
+    When method post
+    Then status 400
+
+    Given url 'http://localhost:9080'
+    And path '/v1/hotel'
+    And request
+      """
+      {
         id: '#(hotelId)',
         name: 'E2E Hotel',
         address: '1 E2E Street',
@@ -169,6 +186,7 @@ Feature: Create a hotel and reserve one of its rooms across services
         from: '#(stayDate)',
         to: '#(stayDate)',
         hotelIds: ['#(hotelId)'],
+        hotelCountries: ['ES'],
         page: 0,
         limit: 10,
         sortDirection: 'ASC',

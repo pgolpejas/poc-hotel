@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import com.masters.domain.event.MasterDataDomainEvent;
 import com.masters.domain.event.DomainEvent;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.event.MasterDataState.AdministrativeDivisionState;
 import com.masters.domain.model.AdministrativeDivision;
 import com.masters.domain.model.AdministrativeDivisionId;
@@ -37,7 +38,7 @@ class KafkaMasterDataEventPublisherTest {
         now, "service:bc-masters");
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "M", "Madrid",
-        1, true, now, "service:bc-masters");
+        1, true, new MasterDataEventContext(now, "service:bc-masters"));
     final Municipality municipality = Municipality.create(new MunicipalityId(UUID.randomUUID()),
         division.id(), "MAD", "Madrid", true, now, "service:bc-masters");
     final MasterDataDomainEvent deleted = (MasterDataDomainEvent) municipality
@@ -74,7 +75,7 @@ class KafkaMasterDataEventPublisherTest {
     final Instant now = Instant.parse("2026-12-07T10:15:30Z");
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "MAD", "Madrid",
-        1, true, now, "service:bc-masters");
+        1, true, new MasterDataEventContext(now, "service:bc-masters"));
     final Country updatedCountry = Country.create(new CountryId("ES"), "ESP", "Spain", true,
         now, "service:bc-masters").update("GBR", "Great Britain", false, now.plusSeconds(1),
             "service:bc-masters").orElseThrow();

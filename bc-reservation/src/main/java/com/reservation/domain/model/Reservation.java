@@ -26,8 +26,27 @@ import com.reservation.domain.id.reservation.ReservationStatus;
  */
 public final class Reservation extends AggregateRoot<ReservationId> implements Serializable {
 
+  private static final String ENTITY_TYPE = "Reservation";
+
   @Serial
   private static final long serialVersionUID = 7619183896070437504L;
+
+  public record Details(
+      HotelRefId hotelId,
+      Integer roomTypeId,
+      GuestId guestId,
+      ReservationDates dates,
+      ReservationStatus status) {
+
+    public Details {
+      DomainValidator.aggregate(InvalidReservationError::new)
+          .notNull("hotelId", hotelId)
+          .notNull("roomTypeId", roomTypeId)
+          .notNull("guestId", guestId)
+          .notNull("dates", dates)
+          .validate();
+    }
+  }
 
   private final ReservationId id;
   private final int version;
@@ -38,44 +57,38 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
   private final ReservationStatus status;
   private final Metadata metadata;
 
-  private Reservation(final ReservationId id, final int version, final HotelRefId hotelId,
-      final Integer roomTypeId, final GuestId guestId, final ReservationDates dates,
-      final ReservationStatus status, final Metadata metadata) {
+  private Reservation(final ReservationId id, final int version, final Details details, final Metadata metadata) {
+    if (details == null) {
+      throw new InvalidReservationError(List.of("details can not be null"));
+    }
     DomainValidator.aggregate(InvalidReservationError::new)
         .notNull("id", id)
         .nonNegative("version", version)
-        .notNull("hotelId", hotelId)
-        .notNull("roomTypeId", roomTypeId)
-        .notNull("guestId", guestId)
-        .notNull("dates", dates)
         .notNull("metadata", metadata)
         .validate();
     this.id = id;
     this.version = version;
-    this.hotelId = hotelId;
-    this.roomTypeId = roomTypeId;
-    this.guestId = guestId;
-    this.dates = dates;
-    this.status = status;
+    this.hotelId = details.hotelId();
+    this.roomTypeId = details.roomTypeId();
+    this.guestId = details.guestId();
+    this.dates = details.dates();
+    this.status = details.status();
     this.metadata = metadata;
   }
 
   /** Creates a reservation emitting an aggregate creation event. */
-  public static Reservation create(final ReservationId id, final HotelRefId hotelId,
-      final Integer roomTypeId, final GuestId guestId, final ReservationDates dates,
-      final ReservationStatus status, final Instant now, final String user) {
-    final Reservation reservation = new Reservation(id, 0, hotelId, roomTypeId, guestId, dates,
-        status, Metadata.create(now, user));
-    reservation.registerEvent(AggregateDomainEvent.created("Reservation", reservation.id().value().toString(),
+  public static Reservation create(
+      final ReservationId id, final Details details, final Instant now, final String user) {
+    final Reservation reservation = new Reservation(id, 0, details, Metadata.create(now, user));
+    reservation.registerEvent(AggregateDomainEvent.created(ENTITY_TYPE, reservation.id().value().toString(),
         now, user, reservation.version(), reservation.state()));
     return reservation;
   }
 
   /** Rebuilds a persisted reservation without emitting events. */
-  public static Reservation restore(final ReservationId id, final int version,
-      final HotelRefId hotelId, final Integer roomTypeId, final GuestId guestId,
-      final ReservationDates dates, final ReservationStatus status, final Metadata metadata) {
-    return new Reservation(id, version, hotelId, roomTypeId, guestId, dates, status, metadata);
+  public static Reservation restore(
+      final ReservationId id, final int version, final Details details, final Metadata metadata) {
+    return new Reservation(id, version, details, metadata);
   }
 
   /** Replaces the reservation data; a no-op returns empty and emits no event. */
@@ -86,9 +99,10 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
         && Objects.equals(this.dates, newDates) && Objects.equals(this.status, newStatus)) {
       return Optional.empty();
     }
-    final Reservation updated = new Reservation(this.id, this.version + 1, this.hotelId,
-        newRoomTypeId, newGuestId, newDates, newStatus, this.metadata.update(now, user));
-    updated.registerEvent(AggregateDomainEvent.updated("Reservation", updated.id().value().toString(),
+    final Reservation updated = new Reservation(this.id, this.version + 1,
+        new Details(this.hotelId, newRoomTypeId, newGuestId, newDates, newStatus),
+        this.metadata.update(now, user));
+    updated.registerEvent(AggregateDomainEvent.updated(ENTITY_TYPE, updated.id().value().toString(),
         now, user, updated.version(), List.of(
             AggregateFieldChange.of("roomTypeId", this.roomTypeId, updated.roomTypeId),
             AggregateFieldChange.of("guestId", this.guestId.value(), updated.guestId.value()),
@@ -105,9 +119,10 @@ public final class Reservation extends AggregateRoot<ReservationId> implements S
     if (this.metadata.isDeleted()) {
       return Optional.empty();
     }
-    final Reservation deleted = new Reservation(this.id, this.version + 1, this.hotelId,
-        this.roomTypeId, this.guestId, this.dates, this.status, this.metadata.update(now, user).delete(now, user));
-    deleted.registerEvent(AggregateDomainEvent.deleted("Reservation", deleted.id().value().toString(),
+    final Reservation deleted = new Reservation(this.id, this.version + 1,
+        new Details(this.hotelId, this.roomTypeId, this.guestId, this.dates, this.status),
+        this.metadata.update(now, user).delete(now, user));
+    deleted.registerEvent(AggregateDomainEvent.deleted(ENTITY_TYPE, deleted.id().value().toString(),
         now, user, deleted.version()));
     return Optional.of(deleted);
   }

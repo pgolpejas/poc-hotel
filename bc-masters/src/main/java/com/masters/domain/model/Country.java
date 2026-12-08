@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public final class Country extends AggregateRoot<CountryId> {
 
+  private static final String ENTITY_TYPE = "Country";
+
   private final CountryId id;
   private final String isoAlpha3;
   private final String name;
@@ -33,7 +35,7 @@ public final class Country extends AggregateRoot<CountryId> {
   public static Country create(final CountryId id, final String isoAlpha3, final String name,
       final boolean active, final Instant now, final String triggeredBy) {
     final Country country = new Country(id, isoAlpha3, name, active, 0);
-    country.registerEvent(MasterDataDomainEvent.created("Country", id.value(), now, triggeredBy,
+    country.registerEvent(MasterDataDomainEvent.created(ENTITY_TYPE, id.value(), now, triggeredBy,
         country.version, country.state()));
     return country;
   }
@@ -59,14 +61,14 @@ public final class Country extends AggregateRoot<CountryId> {
     if (changes.isEmpty()) {
       return Optional.empty();
     }
-    updated.registerEvent(MasterDataDomainEvent.updated("Country", this.id.value(), now, triggeredBy,
+    updated.registerEvent(MasterDataDomainEvent.updated(ENTITY_TYPE, this.id.value(), now, triggeredBy,
         updated.version, changes, updated.state()));
     return Optional.of(updated);
   }
 
   public Country delete(final Instant now, final String triggeredBy) {
     final Country deleted = new Country(this.id, this.isoAlpha3, this.name, this.active, this.version + 1);
-    deleted.registerEvent(MasterDataDomainEvent.deleted("Country", this.id.value(), now, triggeredBy,
+    deleted.registerEvent(MasterDataDomainEvent.deleted(ENTITY_TYPE, this.id.value(), now, triggeredBy,
         deleted.version));
     return deleted;
   }

@@ -27,8 +27,9 @@ class SqlPageSupportTest {
   @Test
   void rejectsSortColumnsOutsideTheWhitelist() {
     final PageCriteria criteria = new PageCriteria(0, 10, "name; drop table country", SortDirection.ASC);
+    final Map<String, String> allowedColumns = Map.of("name", "country_name");
 
-    assertThatThrownBy(() -> SqlPageSupport.orderBy(criteria, Map.of("name", "country_name")))
+    assertThatThrownBy(() -> SqlPageSupport.orderBy(criteria, allowedColumns))
         .isInstanceOf(InvalidMasterDataException.class);
   }
 }

@@ -7,6 +7,7 @@ import com.hotel.domain.model.Hotel;
 import com.hotel.domain.model.HotelCandidate;
 import com.hotel.domain.id.hotel.Address;
 import com.hotel.domain.id.hotel.HotelName;
+import com.hotel.domain.repository.HotelAddressMasterDataValidator;
 import com.hotel.domain.repository.HotelRepository;
 import com.hotel.domain.usecase.UpdateHotelCommand;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UpdateHotelCommandHandler implements UpdateHotelCommand {
 
   private final HotelRepository hotelRepository;
+  private final HotelAddressMasterDataValidator masterDataValidator;
 
   @Transactional
   @Override
@@ -30,6 +32,7 @@ public class UpdateHotelCommandHandler implements UpdateHotelCommand {
     }
     final Hotel aggregate = optionalHotel.get();
 
+    this.masterDataValidator.validate(candidate.country(), candidate.state(), candidate.city());
     aggregate.update(
         new HotelName(candidate.name()),
         new Address(candidate.address(), candidate.city(), candidate.state(), candidate.country(),

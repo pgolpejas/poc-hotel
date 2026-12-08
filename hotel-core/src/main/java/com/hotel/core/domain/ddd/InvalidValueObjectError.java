@@ -4,7 +4,7 @@ import java.io.Serial;
 import java.util.List;
 
 /** Invalid state of a value object, carrying every issue found. */
-public final class InvalidValueObjectError extends InvalidDomainError {
+public final class InvalidValueObjectError extends DomainError {
 
   @Serial
   private static final long serialVersionUID = 1L;

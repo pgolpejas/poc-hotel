@@ -3,6 +3,7 @@ package com.masters.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.masters.domain.event.MasterDataDomainEvent;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.event.FieldChange;
 import com.masters.domain.model.AdministrativeDivision;
 import com.masters.domain.model.AdministrativeDivisionId;
@@ -55,7 +56,7 @@ class MasterDataEventsTest {
   void allMasterAggregatesEmitCreatedEventsWithCompleteStates() {
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "M", "Madrid",
-        1, true, NOW, ACTOR);
+        1, true, new MasterDataEventContext(NOW, ACTOR));
     final Municipality municipality = Municipality.create(new MunicipalityId(UUID.randomUUID()),
         division.id(), "MAD", "Madrid", true, NOW, ACTOR);
 
@@ -74,7 +75,7 @@ class MasterDataEventsTest {
     final Country country = Country.create(new CountryId("ES"), "ESP", "Spain", true, NOW, ACTOR);
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "MAD", "Madrid",
-        1, true, NOW, ACTOR);
+        1, true, new MasterDataEventContext(NOW, ACTOR));
     final Municipality municipality = Municipality.create(new MunicipalityId(UUID.randomUUID()),
         division.id(), "MAD", "Madrid", true, NOW, ACTOR);
 

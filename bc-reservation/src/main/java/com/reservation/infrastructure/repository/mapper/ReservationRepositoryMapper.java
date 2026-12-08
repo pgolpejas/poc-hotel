@@ -63,20 +63,23 @@ public interface ReservationRepositoryMapper {
     return Reservation.restore(
         new ReservationId(entity.getId()),
         entity.getVersion(),
-        new HotelRefId(entity.getHotelId()),
-        entity.getRoomTypeId(),
-        new GuestId(entity.getGuestId()),
-        new ReservationDates(entity.getStart(), entity.getEnd()),
-        entity.getStatus() == null ? null : new ReservationStatus(entity.getStatus()),
+        new Reservation.Details(
+            new HotelRefId(entity.getHotelId()),
+            entity.getRoomTypeId(),
+            new GuestId(entity.getGuestId()),
+            new ReservationDates(entity.getStart(), entity.getEnd()),
+            entity.getStatus() == null ? null : new ReservationStatus(entity.getStatus())),
         new Metadata(created, entity.getCreatedBy() == null ? SYSTEM_USER : entity.getCreatedBy(),
             created, SYSTEM_USER, null, null));
   }
 
   default Reservation toAggregate(com.reservation.domain.model.ReservationCandidate candidate) {
-    return Reservation.create(new ReservationId(candidate.id()), new HotelRefId(candidate.hotelId()),
-        candidate.roomTypeId(), new GuestId(candidate.guestId()),
+    return Reservation.create(new ReservationId(candidate.id()), new Reservation.Details(
+        new HotelRefId(candidate.hotelId()),
+        candidate.roomTypeId(),
+        new GuestId(candidate.guestId()),
         new ReservationDates(candidate.start(), candidate.end()),
-        candidate.status() == null ? null : new ReservationStatus(candidate.status()),
+        candidate.status() == null ? null : new ReservationStatus(candidate.status())),
         Instant.now(), SYSTEM_USER);
   }
 }

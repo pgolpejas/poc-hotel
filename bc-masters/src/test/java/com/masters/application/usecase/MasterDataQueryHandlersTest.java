@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.masters.domain.error.MasterDataNotFoundException;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.model.AdministrativeDivision;
 import com.masters.domain.model.AdministrativeDivisionId;
 import com.masters.domain.model.Country;
@@ -52,16 +53,17 @@ class MasterDataQueryHandlersTest {
     final AdministrativeDivisionStore store = mock(AdministrativeDivisionStore.class);
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "MAD", "Madrid",
-        1, true, NOW, "test");
+        1, true, new MasterDataEventContext(NOW, "test"));
     final AdministrativeDivisionFilter filter = new AdministrativeDivisionFilter("ES", null, null, null, true);
     final PageResult<AdministrativeDivision> page = new PageResult<>(List.of(division), 0, 10, 1);
     when(store.findById(division.id())).thenReturn(Optional.of(division));
     when(store.findPage(filter, PAGE)).thenReturn(page);
 
     final AdministrativeDivisionQueryHandler handler = new AdministrativeDivisionQueryHandler(store);
+    final UUID missingDivisionId = UUID.randomUUID();
     assertThat(handler.getById(division.id().value())).isEqualTo(division);
     assertThat(handler.findPage(filter, PAGE)).isEqualTo(page);
-    assertThatThrownBy(() -> handler.getById(UUID.randomUUID()))
+    assertThatThrownBy(() -> handler.getById(missingDivisionId))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 
@@ -77,9 +79,10 @@ class MasterDataQueryHandlersTest {
     when(store.findPage(filter, PAGE)).thenReturn(page);
 
     final MunicipalityQueryHandler handler = new MunicipalityQueryHandler(store);
+    final UUID missingMunicipalityId = UUID.randomUUID();
     assertThat(handler.getById(municipality.id().value())).isEqualTo(municipality);
     assertThat(handler.findPage(filter, PAGE)).isEqualTo(page);
-    assertThatThrownBy(() -> handler.getById(UUID.randomUUID()))
+    assertThatThrownBy(() -> handler.getById(missingMunicipalityId))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 }

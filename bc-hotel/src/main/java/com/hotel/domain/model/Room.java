@@ -33,6 +33,24 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
   @Serial
   private static final long serialVersionUID = -7951604688458631729L;
 
+  public record Details(
+      Integer roomTypeId,
+      HotelId hotelId,
+      RoomName name,
+      RoomFloor floor,
+      RoomNumber roomNumber,
+      boolean available) {
+
+    public Details {
+      DomainValidator.aggregate(InvalidRoomError::new)
+          .notNull("roomTypeId", roomTypeId)
+          .notNull("hotelId", hotelId)
+          .notNull("floor", floor)
+          .notNull("roomNumber", roomNumber)
+          .validate();
+    }
+  }
+
   private final RoomId id;
   private final int version;
   private final Integer roomTypeId;
@@ -43,45 +61,38 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
   private final boolean available;
   private final Metadata metadata;
 
-  private Room(final RoomId id, final int version, final Integer roomTypeId, final HotelId hotelId,
-      final RoomName name, final RoomFloor floor, final RoomNumber roomNumber,
-      final boolean available, final Metadata metadata) {
+  private Room(final RoomId id, final int version, final Details details, final Metadata metadata) {
+    if (details == null) {
+      throw new InvalidRoomError(List.of("details can not be null"));
+    }
     DomainValidator.aggregate(InvalidRoomError::new)
         .notNull("id", id)
         .nonNegative("version", version)
-        .notNull("roomTypeId", roomTypeId)
-        .notNull("hotelId", hotelId)
-        .notNull("floor", floor)
-        .notNull("roomNumber", roomNumber)
         .notNull("metadata", metadata)
         .validate();
     this.id = id;
     this.version = version;
-    this.roomTypeId = roomTypeId;
-    this.hotelId = hotelId;
-    this.name = name;
-    this.floor = floor;
-    this.roomNumber = roomNumber;
-    this.available = available;
+    this.roomTypeId = details.roomTypeId();
+    this.hotelId = details.hotelId();
+    this.name = details.name();
+    this.floor = details.floor();
+    this.roomNumber = details.roomNumber();
+    this.available = details.available();
     this.metadata = metadata;
   }
 
   /** Creates a brand new Room emitting an aggregate creation event. */
-  public static Room create(final RoomId id, final Integer roomTypeId, final HotelId hotelId,
-      final RoomName name, final RoomFloor floor, final RoomNumber roomNumber,
-      final boolean available, final Instant now, final String user) {
-    final Room room = new Room(id, 0, roomTypeId, hotelId, name, floor, roomNumber, available,
-        Metadata.create(now, user));
+  public static Room create(final RoomId id, final Details details, final Instant now, final String user) {
+    final Room room = new Room(id, 0, details, Metadata.create(now, user));
     room.registerEvent(AggregateDomainEvent.created("Room", room.id().value().toString(),
         now, user, room.version(), room.state()));
     return room;
   }
 
   /** Rebuilds a persisted Room without emitting events. */
-  public static Room restore(final RoomId id, final int version, final Integer roomTypeId,
-      final HotelId hotelId, final RoomName name, final RoomFloor floor,
-      final RoomNumber roomNumber, final boolean available, final Metadata metadata) {
-    return new Room(id, version, roomTypeId, hotelId, name, floor, roomNumber, available, metadata);
+  public static Room restore(
+      final RoomId id, final int version, final Details details, final Metadata metadata) {
+    return new Room(id, version, details, metadata);
   }
 
   /** Replaces the room data; a no-op returns empty and emits no event. */
@@ -105,8 +116,12 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
         .isTrue("Only the floor can not be updated alone without other data",
             !onlyFloorChanged)
         .validate();
-    final Room updated = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId, newName,
-        newFloor, newRoomNumber, newAvailable, this.metadata.update(now, user));
+    if (newFloor == null) {
+      throw new InvalidRoomError(List.of("floor can not be null"));
+    }
+    final Room updated = new Room(this.id, this.version + 1,
+        new Details(this.roomTypeId, this.hotelId, newName, newFloor, newRoomNumber, newAvailable),
+        this.metadata.update(now, user));
     updated.registerEvent(AggregateDomainEvent.updated("Room", updated.id().value().toString(),
         now, user, updated.version(), List.of(
             AggregateFieldChange.of("name", value(this.name), value(updated.name)),
@@ -133,8 +148,9 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
     if (this.available == newAvailable) {
       return Optional.empty();
     }
-    final Room updated = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId,
-        this.name, this.floor, this.roomNumber, newAvailable, this.metadata.update(now, user));
+    final Room updated = new Room(this.id, this.version + 1,
+        new Details(this.roomTypeId, this.hotelId, this.name, this.floor, this.roomNumber, newAvailable),
+        this.metadata.update(now, user));
     updated.registerEvent(AggregateDomainEvent.updated("Room", updated.id().value().toString(),
         now, user, updated.version(),
         List.of(AggregateFieldChange.of("available", this.available, updated.available)),
@@ -147,8 +163,9 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
     if (this.metadata.isDeleted()) {
       return Optional.empty();
     }
-    final Room deleted = new Room(this.id, this.version + 1, this.roomTypeId, this.hotelId, this.name,
-        this.floor, this.roomNumber, this.available, this.metadata.update(now, user).delete(now, user));
+    final Room deleted = new Room(this.id, this.version + 1,
+        new Details(this.roomTypeId, this.hotelId, this.name, this.floor, this.roomNumber, this.available),
+        this.metadata.update(now, user).delete(now, user));
     deleted.registerEvent(AggregateDomainEvent.deleted("Room", deleted.id().value().toString(),
         now, user, deleted.version(), Map.of("hotelId", this.hotelId.value().toString())));
     return Optional.of(deleted);

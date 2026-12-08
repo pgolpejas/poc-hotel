@@ -21,15 +21,19 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CountryRepositoryAdapter implements CountryStore {
 
+  private static final String ISO_ALPHA2_COLUMN = "iso_alpha2";
+  private static final String ISO_ALPHA3_COLUMN = "iso_alpha3";
+  private static final String ACTIVE_COLUMN = "active";
+
   private static final Map<String, String> SORT_COLUMNS = Map.of(
-      "isoAlpha2", "iso_alpha2",
-      "isoAlpha3", "iso_alpha3",
+      "isoAlpha2", ISO_ALPHA2_COLUMN,
+      "isoAlpha3", ISO_ALPHA3_COLUMN,
       "name", "name",
-      "active", "active");
+      ACTIVE_COLUMN, ACTIVE_COLUMN);
 
   private static final RowMapper<CountryEntity> ROW_MAPPER = (resultSet, rowNumber) ->
-      new CountryEntity(resultSet.getString("iso_alpha2"), resultSet.getString("iso_alpha3"),
-          resultSet.getString("name"), resultSet.getBoolean("active"), resultSet.getInt("version"));
+      new CountryEntity(resultSet.getString(ISO_ALPHA2_COLUMN), resultSet.getString(ISO_ALPHA3_COLUMN),
+          resultSet.getString("name"), resultSet.getBoolean(ACTIVE_COLUMN), resultSet.getInt("version"));
 
   private final CountryRepository repository;
   private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -40,12 +44,13 @@ public class CountryRepositoryAdapter implements CountryStore {
   }
 
   @Override
+  @SuppressWarnings("java:S2077")
   public PageResult<Country> findPage(final CountryFilter filter, final PageCriteria page) {
     final SqlFilter sqlFilter = new SqlFilter();
-    sqlFilter.exact("iso_alpha2", "isoAlpha2", filter.isoAlpha2());
-    sqlFilter.exact("iso_alpha3", "isoAlpha3", filter.isoAlpha3());
+    sqlFilter.exact(ISO_ALPHA2_COLUMN, "isoAlpha2", filter.isoAlpha2());
+    sqlFilter.exact(ISO_ALPHA3_COLUMN, "isoAlpha3", filter.isoAlpha3());
     sqlFilter.contains("name", "name", filter.name());
-    sqlFilter.exact("active", "active", filter.active());
+    sqlFilter.exact(ACTIVE_COLUMN, ACTIVE_COLUMN, filter.active());
     final MapSqlParameterSource pageParameters = SqlPageSupport.pageParameters(sqlFilter, page);
     final String where = sqlFilter.whereClause();
     final String orderBy = SqlPageSupport.orderBy(page, SORT_COLUMNS);

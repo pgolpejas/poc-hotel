@@ -19,6 +19,7 @@ import com.masters.application.usecase.CountryQueryHandler;
 import com.masters.application.usecase.MunicipalityCommandHandler;
 import com.masters.application.usecase.MunicipalityQueryHandler;
 import com.masters.domain.model.AdministrativeDivision;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.model.AdministrativeDivisionId;
 import com.masters.domain.model.Country;
 import com.masters.domain.model.CountryId;
@@ -89,7 +90,7 @@ class MasterDataControllerTest {
         new AdministrativeDivisionController(commands, queries);
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), new CountryId("ES"), "MAD", "Madrid",
-        1, true, NOW, "test");
+        1, true, new MasterDataEventContext(NOW, "test"));
     when(queries.getById(division.id().value())).thenReturn(division);
     when(queries.findPage(any(AdministrativeDivisionFilter.class), any(PageCriteria.class)))
         .thenReturn(new PageResult<>(List.of(division), 0, 10, 1));

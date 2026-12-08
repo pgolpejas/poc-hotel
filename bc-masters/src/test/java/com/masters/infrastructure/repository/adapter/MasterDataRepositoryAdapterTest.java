@@ -3,7 +3,6 @@ package com.masters.infrastructure.repository.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -11,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.masters.domain.model.AdministrativeDivision;
 import com.masters.domain.model.AdministrativeDivisionId;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.model.Country;
 import com.masters.domain.model.CountryId;
 import com.masters.domain.model.Municipality;
@@ -118,7 +118,8 @@ class MasterDataRepositoryAdapterTest {
     assertThat(adapter.existsByCountryIdAndCode(new CountryId("ES"), "MAD")).isTrue();
     assertThat(adapter.existsByCountryIdAndCodeAndIdNot(new CountryId("ES"), "MAD", id)).isTrue();
     final AdministrativeDivision created = adapter.save(AdministrativeDivision.create(
-        id, new CountryId("ES"), "MAD", "Madrid", 1, true, java.time.Instant.now(), "test"));
+        id, new CountryId("ES"), "MAD", "Madrid", 1, true,
+        new MasterDataEventContext(java.time.Instant.now(), "test")));
     final AdministrativeDivision updated = adapter.save(AdministrativeDivision.restore(
         id, new CountryId("ES"), "MAD", "Madrid", 1, true, 2));
     assertThat(created.version()).isZero();

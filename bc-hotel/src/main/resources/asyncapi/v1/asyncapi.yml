@@ -42,6 +42,21 @@ channels:
       operationId: publishRoomEvent
       message:
         $ref: '#/components/messages/RoomEvent'
+  poc.masters.country.v1:
+    subscribe:
+      operationId: consumeCountryMasterData
+      message:
+        $ref: '#/components/messages/CountryEvent'
+  poc.masters.administrativeDivision.v1:
+    subscribe:
+      operationId: consumeAdministrativeDivisionMasterData
+      message:
+        $ref: '#/components/messages/AdministrativeDivisionEvent'
+  poc.masters.municipality.v1:
+    subscribe:
+      operationId: consumeMunicipalityMasterData
+      message:
+        $ref: '#/components/messages/MunicipalityEvent'
 components:
   messages:
     HotelEvent:
@@ -58,3 +73,24 @@ components:
       schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
       payload:
         $ref: 'v1/imports/room_event.avsc'
+    CountryEvent:
+      name: CountryEvent
+      title: Master country event
+      contentType: application/*+avro
+      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
+      payload:
+        $ref: 'v1/imports/country_event.avsc'
+    AdministrativeDivisionEvent:
+      name: AdministrativeDivisionEvent
+      title: Master administrative division event
+      contentType: application/*+avro
+      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
+      payload:
+        $ref: 'v1/imports/administrative_division_event.avsc'
+    MunicipalityEvent:
+      name: MunicipalityEvent
+      title: Master municipality event
+      contentType: application/*+avro
+      schemaFormat: 'application/vnd.apache.avro+json;version=1.9.0'
+      payload:
+        $ref: 'v1/imports/municipality_event.avsc'

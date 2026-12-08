@@ -1,6 +1,7 @@
 package com.masters.domain.model;
 
 import com.masters.domain.event.FieldChange;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.event.MasterDataDomainEvent;
 import com.masters.domain.event.MasterDataState.AdministrativeDivisionState;
 import java.time.Instant;
@@ -10,6 +11,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 public final class AdministrativeDivision extends AggregateRoot<AdministrativeDivisionId> {
+
+  private static final String ENTITY_TYPE = "AdministrativeDivision";
 
   private final AdministrativeDivisionId id;
   private final CountryId countryId;
@@ -33,11 +36,11 @@ public final class AdministrativeDivision extends AggregateRoot<AdministrativeDi
 
   public static AdministrativeDivision create(final AdministrativeDivisionId id, final CountryId countryId,
       final String code, final String name, final int divisionLevel, final boolean active,
-      final Instant now, final String triggeredBy) {
+      final MasterDataEventContext eventContext) {
     final AdministrativeDivision division = new AdministrativeDivision(id, countryId, code, name,
         divisionLevel, active, 0);
-    division.registerEvent(MasterDataDomainEvent.created("AdministrativeDivision", id.value().toString(),
-        now, triggeredBy, division.version, division.state()));
+    division.registerEvent(MasterDataDomainEvent.created(ENTITY_TYPE, id.value().toString(),
+        eventContext.occurredOn(), eventContext.triggeredBy(), division.version, division.state()));
     return division;
   }
 
@@ -66,7 +69,7 @@ public final class AdministrativeDivision extends AggregateRoot<AdministrativeDi
     if (changes.isEmpty()) {
       return Optional.empty();
     }
-    updated.registerEvent(MasterDataDomainEvent.updated("AdministrativeDivision",
+    updated.registerEvent(MasterDataDomainEvent.updated(ENTITY_TYPE,
         this.id.value().toString(), now, triggeredBy, updated.version, changes, updated.state()));
     return Optional.of(updated);
   }
@@ -74,7 +77,7 @@ public final class AdministrativeDivision extends AggregateRoot<AdministrativeDi
   public AdministrativeDivision delete(final Instant now, final String triggeredBy) {
     final AdministrativeDivision deleted = new AdministrativeDivision(this.id, this.countryId,
         this.code, this.name, this.divisionLevel, this.active, this.version + 1);
-    deleted.registerEvent(MasterDataDomainEvent.deleted("AdministrativeDivision",
+    deleted.registerEvent(MasterDataDomainEvent.deleted(ENTITY_TYPE,
         this.id.value().toString(), now, triggeredBy, deleted.version));
     return deleted;
   }

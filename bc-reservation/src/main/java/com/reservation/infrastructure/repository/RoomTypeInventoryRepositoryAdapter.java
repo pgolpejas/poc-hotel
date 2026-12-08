@@ -51,7 +51,7 @@ public class RoomTypeInventoryRepositoryAdapter implements RoomTypeInventoryRepo
   @PersistenceContext
   private final EntityManager em;
 
-  private static final String[] selectionFields = new String[]{
+  private static final String[] selectionFields = {
       RoomTypeInventoryEntity_.ID,
       RoomTypeInventoryEntity_.VERSION,
       RoomTypeInventoryEntity_.ROOM_TYPE_ID,

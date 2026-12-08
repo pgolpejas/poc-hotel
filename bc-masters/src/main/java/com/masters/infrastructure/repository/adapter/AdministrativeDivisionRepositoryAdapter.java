@@ -22,18 +22,23 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class AdministrativeDivisionRepositoryAdapter implements AdministrativeDivisionStore {
 
+  private static final String COUNTRY_ID_COLUMN = "country_id";
+  private static final String DIVISION_LEVEL_COLUMN = "division_level";
+  private static final String ACTIVE_COLUMN = "active";
+
   private static final Map<String, String> SORT_COLUMNS = Map.of(
       "id", "id",
-      "countryId", "country_id",
+      "countryId", COUNTRY_ID_COLUMN,
       "code", "code",
       "name", "name",
-      "divisionLevel", "division_level",
-      "active", "active");
+      "divisionLevel", DIVISION_LEVEL_COLUMN,
+      ACTIVE_COLUMN, ACTIVE_COLUMN);
 
   private static final RowMapper<AdministrativeDivisionEntity> ROW_MAPPER = (resultSet, rowNumber) ->
       new AdministrativeDivisionEntity(resultSet.getObject("id", java.util.UUID.class),
-          resultSet.getString("country_id"), resultSet.getString("code"), resultSet.getString("name"),
-          resultSet.getInt("division_level"), resultSet.getBoolean("active"), resultSet.getInt("version"));
+          resultSet.getString(COUNTRY_ID_COLUMN), resultSet.getString("code"), resultSet.getString("name"),
+          resultSet.getInt(DIVISION_LEVEL_COLUMN), resultSet.getBoolean(ACTIVE_COLUMN),
+          resultSet.getInt("version"));
 
   private final AdministrativeDivisionRepository repository;
   private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -44,14 +49,15 @@ public class AdministrativeDivisionRepositoryAdapter implements AdministrativeDi
   }
 
   @Override
+  @SuppressWarnings("java:S2077")
   public PageResult<AdministrativeDivision> findPage(
       final AdministrativeDivisionFilter filter, final PageCriteria page) {
     final SqlFilter sqlFilter = new SqlFilter();
-    sqlFilter.exact("country_id", "countryId", filter.countryId());
+    sqlFilter.exact(COUNTRY_ID_COLUMN, "countryId", filter.countryId());
     sqlFilter.contains("code", "code", filter.code());
     sqlFilter.contains("name", "name", filter.name());
-    sqlFilter.exact("division_level", "divisionLevel", filter.divisionLevel());
-    sqlFilter.exact("active", "active", filter.active());
+    sqlFilter.exact(DIVISION_LEVEL_COLUMN, "divisionLevel", filter.divisionLevel());
+    sqlFilter.exact(ACTIVE_COLUMN, ACTIVE_COLUMN, filter.active());
     final MapSqlParameterSource pageParameters = SqlPageSupport.pageParameters(sqlFilter, page);
     final String where = sqlFilter.whereClause();
     final String orderBy = SqlPageSupport.orderBy(page, SORT_COLUMNS);

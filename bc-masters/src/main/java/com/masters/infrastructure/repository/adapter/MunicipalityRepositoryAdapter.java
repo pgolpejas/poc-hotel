@@ -23,13 +23,17 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class MunicipalityRepositoryAdapter implements MunicipalityStore {
 
+	private static final String ADMINISTRATIVE_DIVISION_ID_COLUMN = "administrative_division_id";
+	private static final String ACTIVE_COLUMN = "active";
+
 	private static final Map<String, String> SORT_COLUMNS = Map.of("id", "id", "administrativeDivisionId",
-			"administrative_division_id", "code", "code", "name", "name", "active", "active");
+			ADMINISTRATIVE_DIVISION_ID_COLUMN, "code", "code", "name", "name", ACTIVE_COLUMN, ACTIVE_COLUMN);
 
 	private static final RowMapper<MunicipalityEntity> ROW_MAPPER = (resultSet, rowNumber) -> new MunicipalityEntity(
 			resultSet.getObject("id", java.util.UUID.class),
-			resultSet.getObject("administrative_division_id", java.util.UUID.class), resultSet.getString("code"),
-			resultSet.getString("name"), resultSet.getBoolean("active"), resultSet.getInt("version"));
+			resultSet.getObject(ADMINISTRATIVE_DIVISION_ID_COLUMN, java.util.UUID.class),
+			resultSet.getString("code"), resultSet.getString("name"),
+			resultSet.getBoolean(ACTIVE_COLUMN), resultSet.getInt("version"));
 
 	private final MunicipalityRepository repository;
 	private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -40,12 +44,14 @@ public class MunicipalityRepositoryAdapter implements MunicipalityStore {
 	}
 
 	@Override
+	@SuppressWarnings("java:S2077")
 	public PageResult<Municipality> findPage(final MunicipalityFilter filter, final PageCriteria page) {
 		final SqlFilter sqlFilter = new SqlFilter();
-		sqlFilter.exact("administrative_division_id", "administrativeDivisionId", filter.administrativeDivisionId());
+		sqlFilter.exact(ADMINISTRATIVE_DIVISION_ID_COLUMN, "administrativeDivisionId",
+				filter.administrativeDivisionId());
 		sqlFilter.contains("code", "code", filter.code());
 		sqlFilter.contains("name", "name", filter.name());
-		sqlFilter.exact("active", "active", filter.active());
+		sqlFilter.exact(ACTIVE_COLUMN, ACTIVE_COLUMN, filter.active());
 		final MapSqlParameterSource pageParameters = SqlPageSupport.pageParameters(sqlFilter, page);
 		final String where = sqlFilter.whereClause();
 		final String orderBy = SqlPageSupport.orderBy(page, SORT_COLUMNS);

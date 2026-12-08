@@ -5,7 +5,6 @@ import java.util.Optional;
 import com.hotel.infrastructure.entity.RoomEntity;
 import java.util.UUID;
 
-import com.hotel.infrastructure.entity.RoomEntity;
 import jakarta.persistence.LockModeType;
 import org.javers.spring.annotation.JaversSpringDataAuditable;
 import org.springframework.data.jpa.repository.JpaRepository;

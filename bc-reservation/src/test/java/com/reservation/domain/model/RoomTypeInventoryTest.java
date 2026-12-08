@@ -29,8 +29,8 @@ class RoomTypeInventoryTest {
   private static final LocalDate DATE = LocalDate.of(2026, 1, 10);
 
   private static RoomTypeInventory createInventory() {
-    return RoomTypeInventory.create(ID, HOTEL_ID, ROOM_TYPE_ID, new InventoryDate(DATE),
-        new InventoryUnits(5), new InventoryUnits(1), NOW, USER);
+    return RoomTypeInventory.create(ID, new RoomTypeInventory.Details(HOTEL_ID, ROOM_TYPE_ID,
+        new InventoryDate(DATE), new InventoryUnits(5), new InventoryUnits(1)), NOW, USER);
   }
 
   @Test
@@ -54,9 +54,9 @@ class RoomTypeInventoryTest {
   @Test
   @DisplayName("restore builds inventory without events")
   void when_restore_expect_no_events() {
-    final RoomTypeInventory inventory = RoomTypeInventory.restore(ID, 2, HOTEL_ID, ROOM_TYPE_ID,
-        new InventoryDate(DATE), new InventoryUnits(3), new InventoryUnits(0),
-        Metadata.create(NOW, USER));
+    final RoomTypeInventory inventory = RoomTypeInventory.restore(ID, 2,
+        new RoomTypeInventory.Details(HOTEL_ID, ROOM_TYPE_ID, new InventoryDate(DATE),
+            new InventoryUnits(3), new InventoryUnits(0)), Metadata.create(NOW, USER));
 
     assertThat(inventory.version()).isEqualTo(2);
     assertThat(inventory.totalInventory()).isEqualTo(3L);
@@ -66,9 +66,9 @@ class RoomTypeInventoryTest {
   @Test
   @DisplayName("restore rejects negative aggregate version")
   void when_restore_negative_version_expect_invalid_inventory_error() {
-    assertThatThrownBy(() -> RoomTypeInventory.restore(ID, -1, HOTEL_ID, ROOM_TYPE_ID,
-        new InventoryDate(DATE), new InventoryUnits(3), new InventoryUnits(0),
-        Metadata.create(NOW, USER)))
+    assertThatThrownBy(() -> RoomTypeInventory.restore(ID, -1,
+        new RoomTypeInventory.Details(HOTEL_ID, ROOM_TYPE_ID, new InventoryDate(DATE),
+            new InventoryUnits(3), new InventoryUnits(0)), Metadata.create(NOW, USER)))
         .isInstanceOf(InvalidRoomTypeInventoryError.class)
         .hasMessageContaining("version can not be negative");
   }

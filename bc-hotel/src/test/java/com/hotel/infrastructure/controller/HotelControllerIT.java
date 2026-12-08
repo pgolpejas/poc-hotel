@@ -12,7 +12,9 @@ import com.hotel.openapi.model.HotelDto;
 import com.hotel.openapi.model.HotelListResponse;
 import com.hotel.openapi.model.HotelPaginationResponse;
 import com.hotel.utils.BaseITTest;
+import com.hotel.utils.MasterDataFixtures;
 import com.hotel.utils.RequestUtils;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +51,11 @@ class HotelControllerIT extends BaseITTest {
 
   @Autowired
   private JdbcTemplate jdbcTemplate;
+
+  @BeforeEach
+  void seedMasterData() {
+    MasterDataFixtures.seed(this.jdbcTemplate);
+  }
 
   @Nested
   class FindById {
@@ -164,7 +171,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.randomUUID();
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -183,7 +190,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.randomUUID();
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("123452423424234");
+          .city("Madrid").state("MD").country("ES").postalCode("123452423424234");
 
       final ResponseEntity<ProblemDetail> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), ProblemDetail.class);
@@ -196,12 +203,25 @@ class HotelControllerIT extends BaseITTest {
     }
 
     @Test
+    void when_hotel_references_unknown_administrative_division_should_return_bad_request() {
+      final HotelDto hotelDTO = new HotelDto().id(UUID.randomUUID()).name("Hotel").address("Address")
+          .city("Madrid").state("Unknown").country("ES").postalCode("12345");
+
+      final ResponseEntity<ProblemDetail> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
+          HttpMethod.POST, RequestUtils.buildRequest(null, hotelDTO), ProblemDetail.class);
+
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+      assertThat(response.getBody()).isNotNull();
+      assertThat(response.getBody().getDetail()).contains("state");
+    }
+
+    @Test
     @Sql({"/sql/hotel/single.sql"})
     void when_hotel_already_exist_should_return_conflict() {
       final UUID hotelId = UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828");
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final HttpHeaders headers = new HttpHeaders();
       headers.setContentType(MediaType.APPLICATION_JSON);
@@ -224,8 +244,8 @@ class HotelControllerIT extends BaseITTest {
     @Test
     void when_hotel_not_exists_should_not_found_exception() {
       final UUID hotelId = UUID.randomUUID();
-      final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address").city("City")
-          .state("State").country("Country").postalCode("12345");
+      final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address").city("Madrid")
+          .state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.PUT, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -239,7 +259,7 @@ class HotelControllerIT extends BaseITTest {
       final UUID hotelId = UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828");
       final HotelDto hotelDTO = new HotelDto().id(hotelId).name("Hotel").address("Address")
 
-          .city("City").state("State").country("Country").postalCode("12345");
+          .city("Madrid").state("MD").country("ES").postalCode("12345");
 
       final ResponseEntity<HotelDto> response = HotelControllerIT.this.restTemplate.exchange(MAPPING,
           HttpMethod.PUT, RequestUtils.buildRequest(null, hotelDTO), HotelDto.class);
@@ -249,7 +269,7 @@ class HotelControllerIT extends BaseITTest {
       final HotelDto answer = response.getBody();
       assertThat(answer).as("hotel").isNotNull();
       assertThat(answer.getName()).as("name").isEqualTo("Hotel");
-      assertThat(answer.getCity()).as("city").isEqualTo("City");
+      assertThat(answer.getCity()).as("city").isEqualTo("Madrid");
       HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelUpdated", "Hotel", hotelId.toString());
     }
   }

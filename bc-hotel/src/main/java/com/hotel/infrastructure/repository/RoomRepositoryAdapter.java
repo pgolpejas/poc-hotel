@@ -50,7 +50,7 @@ public class RoomRepositoryAdapter implements RoomRepository {
     @PersistenceContext
     private final EntityManager em;
 
-    private static final String[] selectionFields = new String[]{
+    private static final String[] selectionFields = {
             RoomEntity_.ID,
             RoomEntity_.VERSION,
             RoomEntity_.ROOM_TYPE_ID,

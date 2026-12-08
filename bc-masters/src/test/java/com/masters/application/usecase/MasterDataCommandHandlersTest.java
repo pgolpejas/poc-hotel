@@ -16,6 +16,7 @@ import com.masters.application.command.UpdateMunicipalityCommand;
 import com.masters.application.port.out.MasterDataEventPublisher;
 import com.masters.domain.error.MasterDataConflictException;
 import com.masters.domain.error.MasterDataNotFoundException;
+import com.masters.domain.event.MasterDataEventContext;
 import com.masters.domain.model.AdministrativeDivision;
 import com.masters.domain.model.AdministrativeDivisionId;
 import com.masters.domain.model.Country;
@@ -68,12 +69,15 @@ class MasterDataCommandHandlersTest {
         .thenReturn(Optional.of(country), Optional.empty(), Optional.of(country));
     when(store.existsByIsoAlpha3("GBR")).thenReturn(true);
     when(store.existsByIsoAlpha3AndIdNot("GBR", new CountryId("ES"))).thenReturn(true);
+    final CreateCountryCommand duplicateIsoAlpha2 = new CreateCountryCommand("ES", "ESP", "Spain", true);
+    final CreateCountryCommand duplicateIsoAlpha3 = new CreateCountryCommand("ES", "GBR", "Spain", true);
+    final UpdateCountryCommand duplicateUpdate = new UpdateCountryCommand("GBR", "Britain", true);
 
-    assertThatThrownBy(() -> handler.create(new CreateCountryCommand("ES", "ESP", "Spain", true)))
+    assertThatThrownBy(() -> handler.create(duplicateIsoAlpha2))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.create(new CreateCountryCommand("ES", "GBR", "Spain", true)))
+    assertThatThrownBy(() -> handler.create(duplicateIsoAlpha3))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.update("ES", new UpdateCountryCommand("GBR", "Britain", true)))
+    assertThatThrownBy(() -> handler.update("ES", duplicateUpdate))
         .isInstanceOf(MasterDataConflictException.class);
     assertThatThrownBy(() -> handler.delete("FR")).isInstanceOf(MasterDataNotFoundException.class);
   }
@@ -88,7 +92,7 @@ class MasterDataCommandHandlersTest {
     final Country country = Country.create(new CountryId("ES"), "ESP", "Spain", true, NOW, "test");
     final AdministrativeDivisionId id = new AdministrativeDivisionId(UUID.randomUUID());
     final AdministrativeDivision division = AdministrativeDivision.create(
-        id, country.id(), "MAD", "Madrid", 1, true, NOW, "test");
+        id, country.id(), "MAD", "Madrid", 1, true, new MasterDataEventContext(NOW, "test"));
     final AdministrativeDivision updated = division.update(
         "MAD", "Comunidad de Madrid", 1, false, NOW, "test").orElseThrow();
     when(countries.findById(country.id())).thenReturn(Optional.of(country));
@@ -122,17 +126,19 @@ class MasterDataCommandHandlersTest {
     when(countries.findById(country.id())).thenReturn(Optional.empty(), Optional.of(country));
     when(divisions.existsByCountryIdAndCode(country.id(), "MAD")).thenReturn(true);
     when(divisions.findById(org.mockito.ArgumentMatchers.any())).thenReturn(Optional.empty());
+    final CreateAdministrativeDivisionCommand duplicateDivision =
+        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true);
+    final AdministrativeDivisionId missingDivisionId = new AdministrativeDivisionId(UUID.randomUUID());
+    final UpdateAdministrativeDivisionCommand missingDivisionUpdate =
+        new UpdateAdministrativeDivisionCommand("MAD", "Madrid", 1, true);
 
-    assertThatThrownBy(() -> handler.create(
-        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true)))
+    assertThatThrownBy(() -> handler.create(duplicateDivision))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.create(
-        new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true)))
+    assertThatThrownBy(() -> handler.create(duplicateDivision))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.update(UUID.randomUUID(),
-        new UpdateAdministrativeDivisionCommand("MAD", "Madrid", 1, true)))
+    assertThatThrownBy(() -> handler.update(missingDivisionId.value(), missingDivisionUpdate))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.delete(UUID.randomUUID()))
+    assertThatThrownBy(() -> handler.delete(missingDivisionId.value()))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 
@@ -145,7 +151,8 @@ class MasterDataCommandHandlersTest {
         new MunicipalityCommandHandler(municipalities, divisions, publisher, CLOCK);
     final AdministrativeDivisionId divisionId = new AdministrativeDivisionId(UUID.randomUUID());
     final AdministrativeDivision division = AdministrativeDivision.create(
-        divisionId, new CountryId("ES"), "MAD", "Madrid", 1, true, NOW, "test");
+        divisionId, new CountryId("ES"), "MAD", "Madrid", 1, true,
+        new MasterDataEventContext(NOW, "test"));
     final MunicipalityId id = new MunicipalityId(UUID.randomUUID());
     final Municipality municipality =
         Municipality.create(id, divisionId, "MAD", "Madrid", true, NOW, "test");
@@ -180,21 +187,24 @@ class MasterDataCommandHandlersTest {
             mock(MasterDataEventPublisher.class), CLOCK);
     final AdministrativeDivisionId divisionId = new AdministrativeDivisionId(UUID.randomUUID());
     final AdministrativeDivision division = AdministrativeDivision.create(
-        divisionId, new CountryId("ES"), "MAD", "Madrid", 1, true, NOW, "test");
+        divisionId, new CountryId("ES"), "MAD", "Madrid", 1, true,
+        new MasterDataEventContext(NOW, "test"));
     when(divisions.findById(divisionId)).thenReturn(Optional.empty(), Optional.of(division));
     when(municipalities.existsByAdministrativeDivisionIdAndCode(divisionId, "MAD")).thenReturn(true);
     when(municipalities.findById(org.mockito.ArgumentMatchers.any())).thenReturn(Optional.empty());
+    final CreateMunicipalityCommand duplicateMunicipality =
+        new CreateMunicipalityCommand(divisionId.value(), "MAD", "Madrid", true);
+    final MunicipalityId missingMunicipalityId = new MunicipalityId(UUID.randomUUID());
+    final UpdateMunicipalityCommand missingMunicipalityUpdate =
+        new UpdateMunicipalityCommand("MAD", "Madrid", true);
 
-    assertThatThrownBy(() -> handler.create(
-        new CreateMunicipalityCommand(divisionId.value(), "MAD", "Madrid", true)))
+    assertThatThrownBy(() -> handler.create(duplicateMunicipality))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.create(
-        new CreateMunicipalityCommand(divisionId.value(), "MAD", "Madrid", true)))
+    assertThatThrownBy(() -> handler.create(duplicateMunicipality))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.update(UUID.randomUUID(),
-        new UpdateMunicipalityCommand("MAD", "Madrid", true)))
+    assertThatThrownBy(() -> handler.update(missingMunicipalityId.value(), missingMunicipalityUpdate))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.delete(UUID.randomUUID()))
+    assertThatThrownBy(() -> handler.delete(missingMunicipalityId.value()))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 }

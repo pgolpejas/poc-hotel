@@ -26,7 +26,9 @@ public final class KafkaEventProbe {
   private static final Duration EVENT_TIMEOUT = Duration.ofSeconds(45);
   private static final Duration ASSIGNMENT_TIMEOUT = Duration.ofSeconds(30);
   private static final List<String> TOPICS = List.of(
-      "poc.hotel.v1", "poc.room.v1", "poc.roomTypeInventory.v1", "poc.reservation.v1");
+      "poc.hotel.v1", "poc.room.v1", "poc.roomTypeInventory.v1", "poc.reservation.v1",
+      "poc.masters.country.v1", "poc.masters.administrativeDivision.v1",
+      "poc.masters.municipality.v1");
   private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
   private static KafkaEventProbe activeProbe;

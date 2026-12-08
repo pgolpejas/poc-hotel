@@ -13,9 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Component
@@ -52,7 +52,7 @@ public class CreateReservationCommandHandler implements CreateReservationCommand
 
 	private boolean hasAvailability(final List<RoomTypeInventory> roomTypeInventories, final LocalDate start,
 			final LocalDate end) {
-		final long days = Duration.between(start.atStartOfDay(), end.atStartOfDay()).toDays() + 1;
+		final long days = ChronoUnit.DAYS.between(start, end) + 1;
 
 		if (days != roomTypeInventories.size()) {
 			return false;

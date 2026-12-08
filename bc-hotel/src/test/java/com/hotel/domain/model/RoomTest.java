@@ -26,8 +26,8 @@ class RoomTest {
   private static final HotelId HOTEL = new HotelId(UUID.fromString("e1a97f69-7fa0-4301-b498-128d78860829"));
 
   private static Room createRoom() {
-    return Room.create(ID, 10, HOTEL, new RoomName("Room 101"), new RoomFloor(2),
-        new RoomNumber("101A"), true, NOW, USER);
+    return Room.create(ID, new Room.Details(10, HOTEL, new RoomName("Room 101"),
+        new RoomFloor(2), new RoomNumber("101A"), true), NOW, USER);
   }
 
   private static String repeat(final char c, final int len) {
@@ -50,8 +50,8 @@ class RoomTest {
   @Test
   @DisplayName("restore builds room without events")
   void when_restore_expect_no_events() {
-    final Room room = Room.restore(ID, 4, 10, HOTEL, new RoomName("Restored"), new RoomFloor(3),
-        new RoomNumber("200B"), false, Metadata.create(NOW, USER));
+    final Room room = Room.restore(ID, 4, new Room.Details(10, HOTEL, new RoomName("Restored"),
+        new RoomFloor(3), new RoomNumber("200B"), false), Metadata.create(NOW, USER));
 
     assertThat(room.version()).isEqualTo(4);
     assertThat(room.domainEvents()).isEmpty();
@@ -82,8 +82,8 @@ class RoomTest {
   @Test
   @DisplayName("update supports an optional absent name")
   void when_update_unnamed_room_without_changes_expect_empty() {
-    final Room room = Room.create(ID, 10, HOTEL, null, new RoomFloor(2),
-        new RoomNumber("101A"), true, NOW, USER);
+    final Room room = Room.create(ID, new Room.Details(10, HOTEL, null,
+        new RoomFloor(2), new RoomNumber("101A"), true), NOW, USER);
 
     assertThat(room.update(null, new RoomFloor(2), new RoomNumber("101A"),
         NOW.plusSeconds(1), USER)).isEmpty();
@@ -92,8 +92,8 @@ class RoomTest {
   @Test
   @DisplayName("create rejects missing required aggregate state with a typed error")
   void when_create_without_hotel_expect_invalid_room_error() {
-    assertThatThrownBy(() -> Room.create(ID, 10, null, null, new RoomFloor(2),
-        new RoomNumber("101A"), true, NOW, USER))
+    assertThatThrownBy(() -> Room.create(ID, new Room.Details(10, null, null,
+        new RoomFloor(2), new RoomNumber("101A"), true), NOW, USER))
         .isInstanceOf(InvalidRoomError.class)
         .hasMessageContaining("hotelId can not be null");
   }

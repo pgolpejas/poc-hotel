@@ -82,6 +82,7 @@ services:
           kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.room.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
           kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.reservation.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
           kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.roomTypeInventory.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
+          kafka-topics --create --if-not-exists --bootstrap-server kafka-broker-1-it:9092 --topic poc.masters.country.v1 --replication-factor 1 --partitions 1 --config cleanup.policy=compact
         ) &
         exec /etc/confluent/docker/run
     healthcheck:
@@ -92,6 +93,7 @@ services:
           && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.room.v1
           && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.reservation.v1
           && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.roomTypeInventory.v1
+          && kafka-topics --bootstrap-server kafka-broker-1-it:9092 --list | grep -Fxq poc.masters.country.v1
       interval: 5s
       timeout: 10s
       start_period: 25s

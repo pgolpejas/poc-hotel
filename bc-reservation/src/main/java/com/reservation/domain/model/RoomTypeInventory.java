@@ -25,8 +25,28 @@ import com.reservation.domain.id.reservation.HotelRefId;
  */
 public final class RoomTypeInventory extends AggregateRoot<RoomTypeInventoryId> implements Serializable {
 
+  private static final String ENTITY_TYPE = "RoomTypeInventory";
+
   @Serial
   private static final long serialVersionUID = 7619183896070437504L;
+
+  public record Details(
+      HotelRefId hotelId,
+      Integer roomTypeId,
+      InventoryDate date,
+      InventoryUnits totalInventory,
+      InventoryUnits totalReserved) {
+
+    public Details {
+      DomainValidator.aggregate(InvalidRoomTypeInventoryError::new)
+          .notNull("hotelId", hotelId)
+          .notNull("roomTypeId", roomTypeId)
+          .notNull("date", date)
+          .notNull("totalInventory", totalInventory)
+          .notNull("totalReserved", totalReserved)
+          .validate();
+    }
+  }
 
   private final RoomTypeInventoryId id;
   private final int version;
@@ -37,47 +57,39 @@ public final class RoomTypeInventory extends AggregateRoot<RoomTypeInventoryId> 
   private final InventoryUnits totalReserved;
   private final Metadata metadata;
 
-  private RoomTypeInventory(final RoomTypeInventoryId id, final int version, final HotelRefId hotelId,
-      final Integer roomTypeId, final InventoryDate date, final InventoryUnits totalInventory,
-      final InventoryUnits totalReserved, final Metadata metadata) {
+  private RoomTypeInventory(
+      final RoomTypeInventoryId id, final int version, final Details details, final Metadata metadata) {
+    if (details == null) {
+      throw new InvalidRoomTypeInventoryError(List.of("details can not be null"));
+    }
     DomainValidator.aggregate(InvalidRoomTypeInventoryError::new)
         .notNull("id", id)
         .nonNegative("version", version)
-        .notNull("hotelId", hotelId)
-        .notNull("roomTypeId", roomTypeId)
-        .notNull("date", date)
-        .notNull("totalInventory", totalInventory)
-        .notNull("totalReserved", totalReserved)
         .notNull("metadata", metadata)
         .validate();
     this.id = id;
     this.version = version;
-    this.hotelId = hotelId;
-    this.roomTypeId = roomTypeId;
-    this.date = date;
-    this.totalInventory = totalInventory;
-    this.totalReserved = totalReserved;
+    this.hotelId = details.hotelId();
+    this.roomTypeId = details.roomTypeId();
+    this.date = details.date();
+    this.totalInventory = details.totalInventory();
+    this.totalReserved = details.totalReserved();
     this.metadata = metadata;
   }
 
   /** Creates inventory emitting an aggregate creation event. */
-  public static RoomTypeInventory create(final RoomTypeInventoryId id, final HotelRefId hotelId,
-      final Integer roomTypeId, final InventoryDate date, final InventoryUnits totalInventory,
-      final InventoryUnits totalReserved, final Instant now, final String user) {
-    final RoomTypeInventory inventory = new RoomTypeInventory(id, 0, hotelId, roomTypeId, date,
-        totalInventory, totalReserved, Metadata.create(now, user));
-    inventory.registerEvent(AggregateDomainEvent.created("RoomTypeInventory",
+  public static RoomTypeInventory create(
+      final RoomTypeInventoryId id, final Details details, final Instant now, final String user) {
+    final RoomTypeInventory inventory = new RoomTypeInventory(id, 0, details, Metadata.create(now, user));
+    inventory.registerEvent(AggregateDomainEvent.created(ENTITY_TYPE,
         inventory.id().value().toString(), now, user, inventory.version(), inventory.state()));
     return inventory;
   }
 
   /** Rebuilds a persisted inventory without emitting events. */
-  public static RoomTypeInventory restore(final RoomTypeInventoryId id, final int version,
-      final HotelRefId hotelId, final Integer roomTypeId, final InventoryDate date,
-      final InventoryUnits totalInventory, final InventoryUnits totalReserved,
-      final Metadata metadata) {
-    return new RoomTypeInventory(id, version, hotelId, roomTypeId, date, totalInventory,
-        totalReserved, metadata);
+  public static RoomTypeInventory restore(
+      final RoomTypeInventoryId id, final int version, final Details details, final Metadata metadata) {
+    return new RoomTypeInventory(id, version, details, metadata);
   }
 
   /** Replaces units; a no-op returns empty and emits no event. */
@@ -86,10 +98,10 @@ public final class RoomTypeInventory extends AggregateRoot<RoomTypeInventoryId> 
     if (this.totalInventory.equals(newTotalInventory) && this.totalReserved.equals(newTotalReserved)) {
       return Optional.empty();
     }
-    final RoomTypeInventory updated = new RoomTypeInventory(this.id, this.version + 1, this.hotelId,
-        this.roomTypeId, this.date, newTotalInventory, newTotalReserved,
+    final RoomTypeInventory updated = new RoomTypeInventory(this.id, this.version + 1,
+        new Details(this.hotelId, this.roomTypeId, this.date, newTotalInventory, newTotalReserved),
         this.metadata.update(now, user));
-    updated.registerEvent(AggregateDomainEvent.updated("RoomTypeInventory",
+    updated.registerEvent(AggregateDomainEvent.updated(ENTITY_TYPE,
         updated.id().value().toString(), now, user, updated.version(), List.of(
             AggregateFieldChange.of("totalInventory", this.totalInventory.value(), updated.totalInventory.value()),
             AggregateFieldChange.of("totalReserved", this.totalReserved.value(), updated.totalReserved.value())
@@ -115,10 +127,10 @@ public final class RoomTypeInventory extends AggregateRoot<RoomTypeInventoryId> 
     if (this.metadata.isDeleted()) {
       return Optional.empty();
     }
-    final RoomTypeInventory deleted = new RoomTypeInventory(this.id, this.version + 1, this.hotelId,
-        this.roomTypeId, this.date, this.totalInventory, this.totalReserved,
+    final RoomTypeInventory deleted = new RoomTypeInventory(this.id, this.version + 1,
+        new Details(this.hotelId, this.roomTypeId, this.date, this.totalInventory, this.totalReserved),
         this.metadata.update(now, user).delete(now, user));
-    deleted.registerEvent(AggregateDomainEvent.deleted("RoomTypeInventory",
+    deleted.registerEvent(AggregateDomainEvent.deleted(ENTITY_TYPE,
         deleted.id().value().toString(), now, user, deleted.version()));
     return Optional.of(deleted);
   }

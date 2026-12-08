@@ -59,11 +59,12 @@ public interface RoomTypeInventoryRepositoryMapper {
     return RoomTypeInventory.restore(
         new RoomTypeInventoryId(entity.getId()),
         entity.getVersion(),
-        new HotelRefId(entity.getHotelId()),
-        entity.getRoomTypeId(),
-        new InventoryDate(entity.getRoomTypeInventoryDate()),
-        new InventoryUnits(entity.getTotalInventory()),
-        new InventoryUnits(entity.getTotalReserved() == null ? 0 : entity.getTotalReserved()),
+        new RoomTypeInventory.Details(
+            new HotelRefId(entity.getHotelId()),
+            entity.getRoomTypeId(),
+            new InventoryDate(entity.getRoomTypeInventoryDate()),
+            new InventoryUnits(entity.getTotalInventory()),
+            new InventoryUnits(entity.getTotalReserved() == null ? 0 : entity.getTotalReserved())),
         new Metadata(created, entity.getCreatedBy() == null ? SYSTEM_USER : entity.getCreatedBy(),
             created, SYSTEM_USER, null, null));
   }
@@ -71,9 +72,9 @@ public interface RoomTypeInventoryRepositoryMapper {
   default RoomTypeInventory toAggregate(
       com.reservation.domain.model.RoomTypeInventoryCandidate candidate) {
     return RoomTypeInventory.create(new RoomTypeInventoryId(candidate.id()),
-        new HotelRefId(candidate.hotelId()), candidate.roomTypeId(),
-        new InventoryDate(candidate.roomTypeInventoryDate()),
-        new InventoryUnits(candidate.totalInventory()), new InventoryUnits(candidate.totalReserved()),
+        new RoomTypeInventory.Details(new HotelRefId(candidate.hotelId()), candidate.roomTypeId(),
+            new InventoryDate(candidate.roomTypeInventoryDate()),
+            new InventoryUnits(candidate.totalInventory()), new InventoryUnits(candidate.totalReserved())),
         Instant.now(), SYSTEM_USER);
   }
 }

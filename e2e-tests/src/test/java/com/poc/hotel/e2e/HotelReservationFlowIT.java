@@ -5,9 +5,14 @@ import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -24,6 +29,7 @@ import org.junit.jupiter.api.TestInstance;
 class HotelReservationFlowIT {
 
   private static final Duration SERVICE_TIMEOUT = Duration.ofMinutes(2);
+  private static final List<String> APPLICATION_MODULES = List.of("bc-masters", "bc-hotel", "bc-reservation");
 
   private final HttpClient httpClient = HttpClient.newHttpClient();
   private final List<Process> applicationProcesses = new ArrayList<>();
@@ -43,11 +49,24 @@ class HotelReservationFlowIT {
     try {
       this.composeStarted = true;
       this.runCompose("up", "--build", "--detach", "--wait", "--wait-timeout", "180");
+      this.startApplication("bc-masters", 9082);
+      this.awaitService("http://localhost:9082/actuator/health/readiness");
+      final KafkaEventProbe kafka = KafkaEventProbe.start();
+      final MasterDataApiSeeder.SeededMasterData masterData = MasterDataApiSeeder.create();
+      assertThat(kafka.awaitEvent("poc.masters.country.v1", "ES", "CountryCreated").get("eventType"))
+          .isEqualTo("CountryCreated");
+      assertThat(kafka.awaitEvent("poc.masters.administrativeDivision.v1",
+          masterData.divisionId(), "AdministrativeDivisionCreated").get("eventType"))
+          .isEqualTo("AdministrativeDivisionCreated");
+      assertThat(kafka.awaitEvent("poc.masters.municipality.v1",
+          masterData.municipalityId(), "MunicipalityCreated").get("eventType"))
+          .isEqualTo("MunicipalityCreated");
       this.startApplication("bc-hotel", 9080);
       this.startApplication("bc-reservation", 9081);
       this.awaitService("http://localhost:9080/actuator/health/readiness");
       this.awaitService("http://localhost:9081/actuator/health/readiness");
-      KafkaEventProbe.start();
+      this.awaitHotelMasterDataProjection();
+      this.awaitReservationCountryProjection();
     } catch (final Exception failure) {
       this.stopServices(failure);
       throw failure;
@@ -69,7 +88,9 @@ class HotelReservationFlowIT {
   private void startApplication(final String module, final int port) throws IOException {
     final String mainClass = "bc-hotel".equals(module)
         ? "com.hotel.HotelApplication"
-        : "com.reservation.ReservationApplication";
+        : "bc-reservation".equals(module)
+            ? "com.reservation.ReservationApplication"
+            : "com.masters.MastersApplication";
     final Path logFile = this.logsDirectory.resolve(module + ".log");
     final Process process = new ProcessBuilder(
         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
@@ -90,12 +111,15 @@ class HotelReservationFlowIT {
   private String runtimeClasspathFor(final String module) {
     final String classpath = System.getProperty("surefire.test.class.path");
     assertThat(classpath).as("Failsafe test classpath").isNotBlank();
-    final String otherApplication = "bc-hotel".equals(module) ? "bc-reservation" : "bc-hotel";
     final String pathSeparator = System.getProperty("path.separator");
-    return java.util.Arrays.stream(classpath.split(java.util.regex.Pattern.quote(pathSeparator)))
-        .filter(entry -> !entry.contains(otherApplication + "/target/classes"))
-        .filter(entry -> !Path.of(entry).getFileName().toString().startsWith(otherApplication + "-"))
+    final String moduleClasses = this.projectRoot.resolve(module).resolve("target/classes").toString();
+    final String dependencies = java.util.Arrays.stream(classpath.split(java.util.regex.Pattern.quote(pathSeparator)))
+        .filter(entry -> APPLICATION_MODULES.stream()
+            .noneMatch(application -> (entry.contains(application + "/target/classes")
+                && !application.equals(module))
+                || Path.of(entry).getFileName().toString().startsWith(application + "-")))
         .collect(java.util.stream.Collectors.joining(pathSeparator));
+    return moduleClasses + pathSeparator + dependencies;
   }
 
   private void awaitService(final String healthUrl) {
@@ -111,6 +135,54 @@ class HotelReservationFlowIT {
       throw new AssertionError("Service did not become healthy at " + healthUrl
           + "; inspect logs in " + this.logsDirectory, failure);
     }
+  }
+
+  private void awaitHotelMasterDataProjection() throws Exception {
+    await().atMost(SERVICE_TIMEOUT).pollInterval(Duration.ofSeconds(1)).untilAsserted(() -> {
+      try (var connection = DriverManager.getConnection(
+          "jdbc:postgresql://localhost:5532/hotel-db", "admin", "admin");
+          PreparedStatement statement = connection.prepareStatement("""
+              SELECT
+                (SELECT count(*) FROM master_country_projection WHERE id = 'ES' AND active)
+                + (SELECT count(*) FROM master_administrative_division_projection
+                   WHERE country_id = 'ES' AND code = 'MD' AND active)
+                + (SELECT count(*) FROM master_municipality_projection municipality
+                   JOIN master_administrative_division_projection division
+                     ON division.id = municipality.administrative_division_id
+                   WHERE division.country_id = 'ES' AND municipality.code = 'MAD'
+                     AND municipality.active AND division.active)
+              """)) {
+        try (var result = statement.executeQuery()) {
+          assertThat(result.next()).isTrue();
+          assertThat(result.getInt(1)).isEqualTo(3);
+        }
+      }
+    });
+  }
+
+  private void awaitReservationCountryProjection() throws Exception {
+    final String date = LocalDate.now().toString();
+    final String requestBody = """
+        {
+          "from": "%s",
+          "to": "%s",
+          "hotelCountries": ["ES"],
+          "page": 0,
+          "limit": 1,
+          "sortDirection": "ASC",
+          "sortBy": "start_date",
+          "database": "MONGO"
+        }
+        """.formatted(date, date);
+    await().atMost(SERVICE_TIMEOUT).pollInterval(Duration.ofSeconds(1)).untilAsserted(() -> {
+      final HttpRequest request = HttpRequest.newBuilder()
+          .uri(java.net.URI.create("http://localhost:9081/v1/informational/hotel-reservation/search"))
+          .header("Content-Type", "application/json")
+          .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+          .build();
+      final HttpResponse<String> response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+      assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    });
   }
 
   private void runCompose(final String... arguments) throws Exception {

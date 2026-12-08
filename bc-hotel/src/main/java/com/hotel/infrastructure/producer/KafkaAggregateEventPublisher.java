@@ -109,7 +109,7 @@ public class KafkaAggregateEventPublisher implements DomainEventPublisher {
 
   private Map<CharSequence, CharSequence> traits(final Map<String, String> traits) {
     if (traits == null) {
-      return null;
+      return Map.of();
     }
     final Map<CharSequence, CharSequence> converted = new HashMap<>();
     converted.putAll(traits);

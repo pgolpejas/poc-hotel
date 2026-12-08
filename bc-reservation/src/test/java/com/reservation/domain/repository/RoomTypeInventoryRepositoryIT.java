@@ -30,8 +30,9 @@ class RoomTypeInventoryRepositoryIT extends BaseITTest {
 
   private static RoomTypeInventory newRoomTypeInventory(final UUID id, final LocalDate date,
       final long totalInventory, final long totalReserved) {
-    return RoomTypeInventory.create(new RoomTypeInventoryId(id), new HotelRefId(HOTEL_ID), 1,
-        new InventoryDate(date), new InventoryUnits(totalInventory), new InventoryUnits(totalReserved),
+    return RoomTypeInventory.create(new RoomTypeInventoryId(id),
+        new RoomTypeInventory.Details(new HotelRefId(HOTEL_ID), 1, new InventoryDate(date),
+            new InventoryUnits(totalInventory), new InventoryUnits(totalReserved)),
         java.time.Instant.now(), "it-user");
   }
 

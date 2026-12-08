@@ -61,21 +61,24 @@ public interface RoomRepositoryMapper {
         return Room.restore(
             new RoomId(entity.getId()),
             entity.getVersion(),
-            entity.getRoomTypeId(),
-            new HotelId(entity.getHotelId()),
-            new RoomName(entity.getName()),
-            new RoomFloor(entity.getFloor()),
-            new RoomNumber(entity.getRoomNumber()),
-            entity.isAvailable(),
+            new Room.Details(
+                entity.getRoomTypeId(),
+                new HotelId(entity.getHotelId()),
+                new RoomName(entity.getName()),
+                new RoomFloor(entity.getFloor()),
+                new RoomNumber(entity.getRoomNumber()),
+                entity.isAvailable()),
             toMetadata(entity));
     }
 
     default Room toAggregate(com.hotel.domain.model.RoomCandidate candidate) {
-        return Room.create(candidate.roomId(), candidate.roomTypeId(), candidate.parentHotelId(),
+        return Room.create(candidate.roomId(), new Room.Details(
+            candidate.roomTypeId(),
+            candidate.parentHotelId(),
             candidate.name() == null ? null : new RoomName(candidate.name()),
             new RoomFloor(candidate.floor()),
             new RoomNumber(candidate.roomNumber()),
-            Boolean.TRUE.equals(candidate.available()),
+            Boolean.TRUE.equals(candidate.available())),
             Instant.now(), SYSTEM_USER);
     }
 

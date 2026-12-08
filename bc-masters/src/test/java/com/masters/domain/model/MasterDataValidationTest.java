@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.masters.domain.error.InvalidMasterDataException;
+import com.masters.domain.event.MasterDataEventContext;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -50,20 +51,23 @@ class MasterDataValidationTest {
     final UUID divisionUuid = UUID.randomUUID();
     final AdministrativeDivisionId divisionId = new AdministrativeDivisionId(divisionUuid);
     final MunicipalityId municipalityId = new MunicipalityId(UUID.randomUUID());
+    final CountryId countryId = new CountryId("ES");
+    final MasterDataEventContext eventContext = new MasterDataEventContext(NOW, "test");
+    final CountryId invalidCountryId = new CountryId("ES");
+    final Municipality invalidMunicipality = Municipality.create(
+        municipalityId, divisionId, "MAD", "Madrid", true, NOW, "test");
 
-    assertThatThrownBy(() -> Country.create(new CountryId("ES"), "esp", "Spain", true, NOW, "test"))
+    assertThatThrownBy(() -> Country.create(invalidCountryId, "esp", "Spain", true, NOW, "test"))
         .isInstanceOf(InvalidMasterDataException.class);
-    assertThatThrownBy(() -> Country.restore(new CountryId("ES"), "ESP", "Spain", true, -1))
+    assertThatThrownBy(() -> Country.restore(invalidCountryId, "ESP", "Spain", true, -1))
         .isInstanceOf(InvalidMasterDataException.class);
     assertThatThrownBy(() -> AdministrativeDivision.create(
-        divisionId, new CountryId("ES"), "MAD", "Madrid", 0, true, NOW, "test"))
+        divisionId, countryId, "MAD", "Madrid", 0, true, eventContext))
         .isInstanceOf(InvalidMasterDataException.class);
     assertThatThrownBy(() -> AdministrativeDivision.restore(
-        divisionId, new CountryId("ES"), "MAD", "Madrid", 1, true, -1))
+        divisionId, countryId, "MAD", "Madrid", 1, true, -1))
         .isInstanceOf(InvalidMasterDataException.class);
-    assertThatThrownBy(() -> Municipality.create(
-        municipalityId, divisionId, "MAD", "Madrid", true, NOW, "test")
-            .update("MAD", " ", true, NOW, "test"))
+    assertThatThrownBy(() -> invalidMunicipality.update("MAD", " ", true, NOW, "test"))
         .isInstanceOf(InvalidMasterDataException.class);
     assertThatThrownBy(() -> Municipality.restore(
         municipalityId, divisionId, "MAD", "Madrid", true, -1))

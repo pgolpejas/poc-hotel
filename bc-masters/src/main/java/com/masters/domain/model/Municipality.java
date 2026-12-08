@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public final class Municipality extends AggregateRoot<MunicipalityId> {
 
+  private static final String ENTITY_TYPE = "Municipality";
+
   private final MunicipalityId id;
   private final AdministrativeDivisionId administrativeDivisionId;
   private final String code;
@@ -32,7 +34,7 @@ public final class Municipality extends AggregateRoot<MunicipalityId> {
       final AdministrativeDivisionId administrativeDivisionId, final String code, final String name,
       final boolean active, final Instant now, final String triggeredBy) {
     final Municipality municipality = new Municipality(id, administrativeDivisionId, code, name, active, 0);
-    municipality.registerEvent(MasterDataDomainEvent.created("Municipality", id.value().toString(),
+    municipality.registerEvent(MasterDataDomainEvent.created(ENTITY_TYPE, id.value().toString(),
         now, triggeredBy, municipality.version, municipality.state()));
     return municipality;
   }
@@ -60,7 +62,7 @@ public final class Municipality extends AggregateRoot<MunicipalityId> {
     if (changes.isEmpty()) {
       return Optional.empty();
     }
-    updated.registerEvent(MasterDataDomainEvent.updated("Municipality", this.id.value().toString(),
+    updated.registerEvent(MasterDataDomainEvent.updated(ENTITY_TYPE, this.id.value().toString(),
         now, triggeredBy, updated.version, changes, updated.state()));
     return Optional.of(updated);
   }
@@ -68,7 +70,7 @@ public final class Municipality extends AggregateRoot<MunicipalityId> {
   public Municipality delete(final Instant now, final String triggeredBy) {
     final Municipality deleted = new Municipality(this.id, this.administrativeDivisionId,
         this.code, this.name, this.active, this.version + 1);
-    deleted.registerEvent(MasterDataDomainEvent.deleted("Municipality", this.id.value().toString(),
+    deleted.registerEvent(MasterDataDomainEvent.deleted(ENTITY_TYPE, this.id.value().toString(),
         now, triggeredBy, deleted.version));
     return deleted;
   }

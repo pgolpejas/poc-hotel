@@ -2,10 +2,10 @@ package com.reservation.domain.error;
 
 import java.util.List;
 
-import com.hotel.core.domain.ddd.InvalidDomainError;
+import com.hotel.core.domain.ddd.DomainError;
 
 /** Typed invalid state of the RoomTypeInventory aggregate. */
-public final class InvalidRoomTypeInventoryError extends InvalidDomainError {
+public final class InvalidRoomTypeInventoryError extends DomainError {
 
   public InvalidRoomTypeInventoryError(final List<String> issues) {
     super("RoomTypeInventory", issues);

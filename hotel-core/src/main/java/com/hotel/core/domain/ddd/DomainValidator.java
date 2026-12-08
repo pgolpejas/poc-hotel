@@ -9,23 +9,23 @@ import java.util.function.Function;
  */
 public final class DomainValidator {
 
-  private final Function<List<String>, ? extends InvalidDomainError> errorFactory;
+  private final Function<List<String>, ? extends DomainError> errorFactory;
   private final List<String> issues = new ArrayList<>();
 
-  private DomainValidator(final Function<List<String>, ? extends InvalidDomainError> errorFactory) {
+  private DomainValidator(final Function<List<String>, ? extends DomainError> errorFactory) {
     this.errorFactory = errorFactory;
   }
 
   public static DomainValidator valueObject(final String valueObjectName) {
-    return new DomainValidator(issues -> new InvalidValueObjectError(valueObjectName, issues));
+    return new DomainValidator(validationIssues -> new InvalidValueObjectError(valueObjectName, validationIssues));
   }
 
   public static DomainValidator aggregate(final String aggregateName) {
-    return aggregate(issues -> new InvalidAggregateError(aggregateName, issues));
+    return aggregate(validationIssues -> new InvalidAggregateError(aggregateName, validationIssues));
   }
 
   public static DomainValidator aggregate(
-      final Function<List<String>, ? extends InvalidDomainError> errorFactory) {
+      final Function<List<String>, ? extends DomainError> errorFactory) {
     return new DomainValidator(errorFactory);
   }
 

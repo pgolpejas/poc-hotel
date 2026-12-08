@@ -10,6 +10,7 @@ import com.masters.domain.model.CountryId;
 import com.masters.domain.repository.AdministrativeDivisionStore;
 import com.masters.domain.repository.CountryStore;
 import com.masters.application.port.out.MasterDataEventPublisher;
+import com.masters.domain.event.MasterDataEventContext;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,8 @@ public class AdministrativeDivisionCommandHandler {
     }
     final AdministrativeDivision division = AdministrativeDivision.create(
         new AdministrativeDivisionId(UUID.randomUUID()), countryId, command.code(), command.name(),
-        command.divisionLevel(), command.active(), this.clock.instant(), TRIGGERED_BY);
+        command.divisionLevel(), command.active(),
+        new MasterDataEventContext(this.clock.instant(), TRIGGERED_BY));
     this.divisionStore.save(division);
     this.publish(division);
     return division.id().value();

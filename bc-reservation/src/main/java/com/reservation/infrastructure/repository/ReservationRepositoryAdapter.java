@@ -50,7 +50,7 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
   @PersistenceContext
   private final EntityManager em;
 
-  private static final String[] selectionFields = new String[]{
+  private static final String[] selectionFields = {
       ReservationEntity_.ID,
       ReservationEntity_.VERSION,
       ReservationEntity_.ROOM_TYPE_ID,

@@ -43,9 +43,9 @@ class ReservationRepositoryIT extends BaseITTest {
 
   private static Reservation newReservation(final UUID id, final UUID hotelId, final Integer roomTypeId,
       final UUID guestId, final LocalDate start, final LocalDate end, final String status) {
-    return Reservation.create(new ReservationId(id), new HotelRefId(hotelId), roomTypeId,
-        new GuestId(guestId), new ReservationDates(start, end),
-        status == null ? null : new ReservationStatus(status), java.time.Instant.now(), "it-user");
+    return Reservation.create(new ReservationId(id), new Reservation.Details(new HotelRefId(hotelId),
+        roomTypeId, new GuestId(guestId), new ReservationDates(start, end),
+        status == null ? null : new ReservationStatus(status)), java.time.Instant.now(), "it-user");
   }
 
 
@@ -179,8 +179,9 @@ class ReservationRepositoryIT extends BaseITTest {
 			final UUID secondReservationId = UUID.randomUUID();
 			final UUID guestId = UUID.randomUUID();
 			ReservationRepositoryIT.this.roomTypeInventoryRepository.save(RoomTypeInventory.create(
-					new RoomTypeInventoryId(inventoryId), new HotelRefId(hotelId), roomTypeId,
-					new InventoryDate(date), new InventoryUnits(1), new InventoryUnits(0),
+					new RoomTypeInventoryId(inventoryId),
+					new RoomTypeInventory.Details(new HotelRefId(hotelId), roomTypeId,
+							new InventoryDate(date), new InventoryUnits(1), new InventoryUnits(0)),
 					Instant.now(), "it-user"));
 
 			final CountDownLatch ready = new CountDownLatch(2);
@@ -220,7 +221,7 @@ class ReservationRepositoryIT extends BaseITTest {
 			try {
 				ReservationRepositoryIT.this.createReservationCommand.createReservation(candidate);
 				return true;
-			} catch (ReservationConflictException expected) {
+			} catch (ReservationConflictException _) {
 				return false;
 			}
 		}

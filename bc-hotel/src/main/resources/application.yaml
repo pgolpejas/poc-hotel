@@ -56,7 +56,7 @@ spring:
   ######## Cloud stream Configuration  #########
   cloud:
     function:
-      definition: handleHotel;handleRoom
+      definition: handleHotel;handleRoom;handleMasterCountry;handleMasterAdministrativeDivision;handleMasterMunicipality
     stream:
       default:
         producer:
@@ -124,6 +124,24 @@ spring:
           destination: poc.room.v1
           contentType: application/*+avro
           group: group-room-consumer
+        handleMasterCountry-in-0:
+          destination: poc.masters.country.v1
+          contentType: application/*+avro
+          group: group-hotel-master-country-consumer
+          consumer:
+            startOffset: earliest
+        handleMasterAdministrativeDivision-in-0:
+          destination: poc.masters.administrativeDivision.v1
+          contentType: application/*+avro
+          group: group-hotel-master-administrative-division-consumer
+          consumer:
+            startOffset: earliest
+        handleMasterMunicipality-in-0:
+          destination: poc.masters.municipality.v1
+          contentType: application/*+avro
+          group: group-hotel-master-municipality-consumer
+          consumer:
+            startOffset: earliest
         hotel-out-0:
           destination: poc.hotel.v1
           contentType: application/*+avro

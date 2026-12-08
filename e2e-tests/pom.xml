@@ -21,6 +21,11 @@
         </dependency>
         <dependency>
             <groupId>com</groupId>
+            <artifactId>bc-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com</groupId>
             <artifactId>bc-reservation</artifactId>
             <scope>test</scope>
         </dependency>

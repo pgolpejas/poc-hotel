@@ -34,9 +34,9 @@ class ReservationTest {
       new GuestId(UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860830"));
 
   private static Reservation createReservation() {
-    return Reservation.create(ID, HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
+    return Reservation.create(ID, new Reservation.Details(HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
         new ReservationDates(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 15)),
-        new ReservationStatus("CONFIRMED"), NOW, USER);
+        new ReservationStatus("CONFIRMED")), NOW, USER);
   }
 
   @Test
@@ -66,9 +66,9 @@ class ReservationTest {
   @Test
   @DisplayName("create with null status keeps null in event payload")
   void when_create_null_status_expect_event_without_status() {
-    final Reservation reservation = Reservation.create(ID, HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
-        new ReservationDates(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 15)),
-        null, NOW, USER);
+    final Reservation reservation = Reservation.create(ID, new Reservation.Details(HOTEL_ID,
+        ROOM_TYPE_ID, GUEST_ID,
+        new ReservationDates(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 15)), null), NOW, USER);
 
     assertThat(reservation.status()).isNull();
     assertThat(reservation.domainEvents()).hasSize(1);
@@ -119,9 +119,10 @@ class ReservationTest {
   @Test
   @DisplayName("restore builds reservation without events")
   void when_restore_expect_no_events() {
-    final Reservation reservation = Reservation.restore(ID, 3, HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
-        new ReservationDates(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 5)),
-        new ReservationStatus("CANCELLED"), Metadata.create(NOW, USER));
+    final Reservation reservation = Reservation.restore(ID, 3,
+        new Reservation.Details(HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
+            new ReservationDates(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 5)),
+            new ReservationStatus("CANCELLED")), Metadata.create(NOW, USER));
 
     assertThat(reservation.version()).isEqualTo(3);
     assertThat(reservation.status().value()).isEqualTo("CANCELLED");
@@ -131,8 +132,7 @@ class ReservationTest {
   @Test
   @DisplayName("restore rejects missing required aggregate state")
   void when_restore_without_dates_expect_invalid_reservation_error() {
-    assertThatThrownBy(() -> Reservation.restore(ID, 3, HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
-        null, null, Metadata.create(NOW, USER)))
+    assertThatThrownBy(() -> new Reservation.Details(HOTEL_ID, ROOM_TYPE_ID, GUEST_ID, null, null))
         .isInstanceOf(InvalidReservationError.class)
         .hasMessageContaining("dates can not be null");
   }
@@ -172,9 +172,9 @@ class ReservationTest {
   @Test
   @DisplayName("update with same values but null status on null aggregate is still no-op")
   void when_update_noop_partial_fields_expect_empty() {
-    final Reservation reservation = Reservation.create(ID, HOTEL_ID, ROOM_TYPE_ID, GUEST_ID,
-        new ReservationDates(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 15)),
-        null, NOW, USER);
+    final Reservation reservation = Reservation.create(ID, new Reservation.Details(HOTEL_ID,
+        ROOM_TYPE_ID, GUEST_ID,
+        new ReservationDates(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 15)), null), NOW, USER);
 
     assertThat(reservation.update(ROOM_TYPE_ID, GUEST_ID, reservation.dates(), null,
         NOW.plusSeconds(1), USER)).isEmpty();

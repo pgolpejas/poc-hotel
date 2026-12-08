@@ -50,7 +50,7 @@ public class HotelRepositoryAdapter implements HotelRepository {
     @PersistenceContext
     private final EntityManager em;
 
-    private static final String[] selectionFields = new String[]{
+    private static final String[] selectionFields = {
             HotelEntity_.ID,
             HotelEntity_.VERSION,
             HotelEntity_.NAME,
