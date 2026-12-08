@@ -1,0 +1,27 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="HotelApplication OBS" type="Application" factoryName="Application">
+    <envs>
+      <env name="SPRING_PROFILES_ACTIVE" value="des" />
+      <env name="OTEL_TRACES_EXPORTER" value="otlp" />
+      <env name="OTEL_EXPORTER_OTLP_ENDPOINT" value="http://127.0.0.1:4317" />
+      <env name="OTEL_EXPORTER_OTLP_INSECURE" value="true" />
+      <env name="OTEL_EXPORTER_OTLP_PROTOCOL" value="grpc" />
+      <env name="OTEL_LOGS_EXPORTER" value="none" />
+      <env name="OTEL_SERVICE_NAME" value="bc-hotel" />
+      <env name="OTEL_METRICS_EXPORTER" value="none" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="com.hotel.HotelApplication" />
+    <module name="bc-hotel" />
+    <option name="VM_PARAMETERS" value="-javaagent:$USER_HOME$/.m2/repository/io/opentelemetry/javaagent/opentelemetry-javaagent/2.33.1/opentelemetry-javaagent-2.33.1.jar" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/bc-hotel" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="com.hotel.*" />
+        <option name="ENABLED" value="false" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
