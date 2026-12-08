@@ -69,6 +69,7 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
         .notNull("id", id)
         .nonNegative("version", version)
         .notNull("metadata", metadata)
+        .notNull("floor", details.floor())
         .validate();
     this.id = id;
     this.version = version;

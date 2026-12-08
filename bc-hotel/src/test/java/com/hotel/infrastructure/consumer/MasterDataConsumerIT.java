@@ -41,9 +41,9 @@ class MasterDataConsumerIT extends BaseITTest {
     this.masterDataConsumer.handleMasterCountry().accept(
         MessageBuilder.withPayload(this.countryEvent("CountryCreated", 0, true)).build());
     this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
-        MessageBuilder.withPayload(this.divisionEvent()).build());
+        MessageBuilder.withPayload(this.divisionEvent("AdministrativeDivisionCreated", 0, "Madrid", true)).build());
     this.masterDataConsumer.handleMasterMunicipality().accept(
-        MessageBuilder.withPayload(this.municipalityEvent()).build());
+        MessageBuilder.withPayload(this.municipalityEvent("MunicipalityCreated", 0, "Madrid", true)).build());
 
     this.projectionStore.validate("esp", "madrid", "MAD");
     assertThat(this.jdbcTemplate.queryForObject(
@@ -54,8 +54,28 @@ class MasterDataConsumerIT extends BaseITTest {
         "SELECT count(*) FROM master_municipality_projection", Integer.class)).isEqualTo(1);
 
     this.masterDataConsumer.handleMasterCountry().accept(
-        MessageBuilder.withPayload(this.countryEvent("CountryDeleted", 1, null)).build());
+        MessageBuilder.withPayload(this.countryEvent("CountryUpdated", 1, true)).build());
+    this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
+        MessageBuilder.withPayload(this.divisionEvent(
+            "AdministrativeDivisionUpdated", 1, "Comunidad de Madrid", true)).build());
+    this.masterDataConsumer.handleMasterMunicipality().accept(
+        MessageBuilder.withPayload(this.municipalityEvent("MunicipalityUpdated", 1, "Madrid capital", true))
+            .build());
+    this.projectionStore.validate("ESP", "Comunidad de Madrid", "Madrid capital");
 
+    this.masterDataConsumer.handleMasterMunicipality().accept(
+        MessageBuilder.withPayload(this.municipalityEvent("MunicipalityDeleted", 2, null, null)).build());
+    this.masterDataConsumer.handleMasterAdministrativeDivision().accept(
+        MessageBuilder.withPayload(this.divisionEvent("AdministrativeDivisionDeleted", 2, null, null)).build());
+    this.masterDataConsumer.handleMasterCountry().accept(
+        MessageBuilder.withPayload(this.countryEvent("CountryDeleted", 2, null)).build());
+
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM master_country_projection", Integer.class)).isZero();
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM master_administrative_division_projection", Integer.class)).isZero();
+    assertThat(this.jdbcTemplate.queryForObject(
+        "SELECT count(*) FROM master_municipality_projection", Integer.class)).isZero();
     assertThatThrownBy(() -> this.projectionStore.validate("ES", "Madrid", "Madrid"))
         .isInstanceOf(CustomValidationException.class)
         .hasMessageContaining("country");
@@ -80,41 +100,43 @@ class MasterDataConsumerIT extends BaseITTest {
         .build();
   }
 
-  private AdministrativeDivisionEvent divisionEvent() {
+  private AdministrativeDivisionEvent divisionEvent(
+      final String eventType, final int version, final String name, final Boolean active) {
     return AdministrativeDivisionEvent.newBuilder()
         .setEventId(UUID.randomUUID().toString())
-        .setEventType("AdministrativeDivisionCreated")
+        .setEventType(eventType)
         .setAggregateId(DIVISION_ID)
         .setOccurredOn(Instant.now())
         .setTriggeredBy("integration-test")
-        .setVersion(0)
+        .setVersion(version)
         .setChanges(List.of())
-        .setState(AdministrativeDivisionState.newBuilder()
+        .setState(active == null ? null : AdministrativeDivisionState.newBuilder()
             .setId(DIVISION_ID)
             .setCountryId(COUNTRY_ID)
             .setCode("MD")
-            .setName("Madrid")
+            .setName(name)
             .setDivisionLevel(1)
-            .setActive(true)
+            .setActive(active)
             .build())
         .build();
   }
 
-  private MunicipalityEvent municipalityEvent() {
+  private MunicipalityEvent municipalityEvent(
+      final String eventType, final int version, final String name, final Boolean active) {
     return MunicipalityEvent.newBuilder()
         .setEventId(UUID.randomUUID().toString())
-        .setEventType("MunicipalityCreated")
+        .setEventType(eventType)
         .setAggregateId(MUNICIPALITY_ID)
         .setOccurredOn(Instant.now())
         .setTriggeredBy("integration-test")
-        .setVersion(0)
+        .setVersion(version)
         .setChanges(List.of())
-        .setState(MunicipalityState.newBuilder()
+        .setState(active == null ? null : MunicipalityState.newBuilder()
             .setId(MUNICIPALITY_ID)
             .setAdministrativeDivisionId(DIVISION_ID)
             .setCode("MAD")
-            .setName("Madrid")
-            .setActive(true)
+            .setName(name)
+            .setActive(active)
             .build())
         .build();
   }
