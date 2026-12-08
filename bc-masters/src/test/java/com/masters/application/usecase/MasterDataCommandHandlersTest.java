@@ -129,6 +129,7 @@ class MasterDataCommandHandlersTest {
     final CreateAdministrativeDivisionCommand duplicateDivision =
         new CreateAdministrativeDivisionCommand("ES", "MAD", "Madrid", 1, true);
     final AdministrativeDivisionId missingDivisionId = new AdministrativeDivisionId(UUID.randomUUID());
+    final UUID missingDivisionUuid = missingDivisionId.value();
     final UpdateAdministrativeDivisionCommand missingDivisionUpdate =
         new UpdateAdministrativeDivisionCommand("MAD", "Madrid", 1, true);
 
@@ -136,9 +137,9 @@ class MasterDataCommandHandlersTest {
         .isInstanceOf(MasterDataNotFoundException.class);
     assertThatThrownBy(() -> handler.create(duplicateDivision))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.update(missingDivisionId.value(), missingDivisionUpdate))
+    assertThatThrownBy(() -> handler.update(missingDivisionUuid, missingDivisionUpdate))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.delete(missingDivisionId.value()))
+    assertThatThrownBy(() -> handler.delete(missingDivisionUuid))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 
@@ -195,6 +196,7 @@ class MasterDataCommandHandlersTest {
     final CreateMunicipalityCommand duplicateMunicipality =
         new CreateMunicipalityCommand(divisionId.value(), "MAD", "Madrid", true);
     final MunicipalityId missingMunicipalityId = new MunicipalityId(UUID.randomUUID());
+    final UUID missingMunicipalityUuid = missingMunicipalityId.value();
     final UpdateMunicipalityCommand missingMunicipalityUpdate =
         new UpdateMunicipalityCommand("MAD", "Madrid", true);
 
@@ -202,9 +204,9 @@ class MasterDataCommandHandlersTest {
         .isInstanceOf(MasterDataNotFoundException.class);
     assertThatThrownBy(() -> handler.create(duplicateMunicipality))
         .isInstanceOf(MasterDataConflictException.class);
-    assertThatThrownBy(() -> handler.update(missingMunicipalityId.value(), missingMunicipalityUpdate))
+    assertThatThrownBy(() -> handler.update(missingMunicipalityUuid, missingMunicipalityUpdate))
         .isInstanceOf(MasterDataNotFoundException.class);
-    assertThatThrownBy(() -> handler.delete(missingMunicipalityId.value()))
+    assertThatThrownBy(() -> handler.delete(missingMunicipalityUuid))
         .isInstanceOf(MasterDataNotFoundException.class);
   }
 }

@@ -17,13 +17,16 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class MasterDataConsumer {
 
+  private static final String DELETED_SUFFIX = "Deleted";
+  private static final String ACTIVE_FIELD = "active";
+
   private final MasterDataProjectionStore projectionStore;
 
   @Bean
   public Consumer<Message<CountryEvent>> handleMasterCountry() {
     return message -> {
       final CountryEvent event = message.getPayload();
-      if (event.getEventType().toString().endsWith("Deleted")) {
+      if (event.getEventType().toString().endsWith(DELETED_SUFFIX)) {
         this.requireDeletedState(event.getState(), event.getEventType().toString());
         this.projectionStore.deleteCountry(event.getAggregateId().toString(), event.getVersion());
       } else {
@@ -32,7 +35,7 @@ public class MasterDataConsumer {
             this.requireValue(state.getIsoAlpha2(), "isoAlpha2"),
             this.requireValue(state.getIsoAlpha3(), "isoAlpha3"),
             this.requireValue(state.getName(), "name"),
-            this.requireValue(state.getActive(), "active"),
+            this.requireValue(state.getActive(), ACTIVE_FIELD),
             event.getVersion());
       }
       log.info("Consumed master country event {}", event.getEventType());
@@ -43,7 +46,7 @@ public class MasterDataConsumer {
   public Consumer<Message<AdministrativeDivisionEvent>> handleMasterAdministrativeDivision() {
     return message -> {
       final AdministrativeDivisionEvent event = message.getPayload();
-      if (event.getEventType().toString().endsWith("Deleted")) {
+      if (event.getEventType().toString().endsWith(DELETED_SUFFIX)) {
         this.requireDeletedState(event.getState(), event.getEventType().toString());
         this.projectionStore.deleteAdministrativeDivision(
             event.getAggregateId().toString(), event.getVersion());
@@ -55,7 +58,7 @@ public class MasterDataConsumer {
             this.requireValue(state.getCode(), "code"),
             this.requireValue(state.getName(), "name"),
             this.requireValue(state.getDivisionLevel(), "divisionLevel"),
-            this.requireValue(state.getActive(), "active"),
+            this.requireValue(state.getActive(), ACTIVE_FIELD),
             event.getVersion());
       }
       log.info("Consumed master administrative division event {}", event.getEventType());
@@ -66,7 +69,7 @@ public class MasterDataConsumer {
   public Consumer<Message<MunicipalityEvent>> handleMasterMunicipality() {
     return message -> {
       final MunicipalityEvent event = message.getPayload();
-      if (event.getEventType().toString().endsWith("Deleted")) {
+      if (event.getEventType().toString().endsWith(DELETED_SUFFIX)) {
         this.requireDeletedState(event.getState(), event.getEventType().toString());
         this.projectionStore.deleteMunicipality(event.getAggregateId().toString(), event.getVersion());
       } else {
@@ -76,7 +79,7 @@ public class MasterDataConsumer {
             this.requireValue(state.getAdministrativeDivisionId(), "administrativeDivisionId"),
             this.requireValue(state.getCode(), "code"),
             this.requireValue(state.getName(), "name"),
-            this.requireValue(state.getActive(), "active"),
+            this.requireValue(state.getActive(), ACTIVE_FIELD),
             event.getVersion());
       }
       log.info("Consumed master municipality event {}", event.getEventType());

@@ -1,20 +1,43 @@
 package com.hotel.infrastructure.repository;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.hotel.core.domain.exception.CustomValidationException;
 import com.hotel.domain.repository.HotelAddressMasterDataValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class MasterDataProjectionStore implements HotelAddressMasterDataValidator {
 
-  private static final String COUNTRY_TABLE = "master_country_projection";
-  private static final String DIVISION_TABLE = "master_administrative_division_projection";
-  private static final String MUNICIPALITY_TABLE = "master_municipality_projection";
+  private static final String COUNTRY_MATCH_SQL = """
+      SELECT id FROM master_country_projection WHERE active = TRUE
+        AND (lower(trim(id)) = lower(trim(?))
+          OR lower(trim(iso_alpha3)) = lower(trim(?))
+          OR lower(trim(name)) = lower(trim(?)))
+      ORDER BY id LIMIT 1
+      """;
+  private static final String DIVISION_MATCH_SQL = """
+      SELECT id FROM master_administrative_division_projection WHERE active = TRUE
+        AND (lower(trim(id::text)) = lower(trim(?))
+          OR lower(trim(code)) = lower(trim(?))
+          OR lower(trim(name)) = lower(trim(?)))
+        AND country_id = ?
+      ORDER BY id LIMIT 1
+      """;
+  private static final String MUNICIPALITY_MATCH_SQL = """
+      SELECT id FROM master_municipality_projection WHERE active = TRUE
+        AND (lower(trim(id::text)) = lower(trim(?))
+          OR lower(trim(code)) = lower(trim(?))
+          OR lower(trim(name)) = lower(trim(?)))
+        AND administrative_division_id = ?
+      ORDER BY id LIMIT 1
+      """;
+  private static final RowMapper<String> ID_ROW_MAPPER = (resultSet, rowNum) -> resultSet.getString(1);
 
   private final JdbcTemplate jdbcTemplate;
 
@@ -82,33 +105,21 @@ public class MasterDataProjectionStore implements HotelAddressMasterDataValidato
 
   @Override
   public void validate(final String country, final String state, final String city) {
-    final String countryId = this.requireMatch(COUNTRY_TABLE,
-        "id", country, "iso_alpha3", "name", null, null, "country");
-    final String divisionId = this.requireMatch(DIVISION_TABLE,
-        "id", state, "code", "name", "country_id", countryId, "state");
-    this.requireMatch(MUNICIPALITY_TABLE,
-        "id", city, "code", "name", "administrative_division_id", divisionId, "city");
+    final String countryId = this.requireMatch("country", country, () -> this.jdbcTemplate.query(
+        COUNTRY_MATCH_SQL, ID_ROW_MAPPER, country, country, country));
+    final String divisionId = this.requireMatch("state", state, () -> this.jdbcTemplate.query(
+        DIVISION_MATCH_SQL, ID_ROW_MAPPER, state, state, state, countryId));
+    this.requireMatch("city", city, () -> this.jdbcTemplate.query(
+        MUNICIPALITY_MATCH_SQL, ID_ROW_MAPPER, city, city, city, divisionId));
   }
 
-  private String requireMatch(final String table, final String idColumn, final String value,
-      final String codeColumn, final String nameColumn, final String parentColumn, final String parentId,
-      final String field) {
+  private String requireMatch(final String field, final String value, final Supplier<List<String>> query) {
     if (value == null || value.isBlank()) {
       throw new CustomValidationException(
           String.format("%s must reference an active master-data record", field));
     }
 
-    final String parentCondition = parentColumn == null ? "" : "AND " + parentColumn + " = ? ";
-    final String sql = "SELECT " + idColumn + " FROM " + table + " WHERE active = TRUE "
-        + "AND (lower(trim(" + idColumn + ")) = lower(trim(?)) "
-        + "OR lower(trim(" + codeColumn + ")) = lower(trim(?)) "
-        + "OR lower(trim(" + nameColumn + ")) = lower(trim(?))) "
-        + parentCondition + "ORDER BY " + idColumn + " LIMIT 1";
-    final List<String> matches = parentColumn == null
-        ? this.jdbcTemplate.query(sql, (resultSet, rowNum) -> resultSet.getString(1), value, value, value)
-        : this.jdbcTemplate.query(sql, (resultSet, rowNum) -> resultSet.getString(1),
-            value, value, value, parentId);
-
+    final List<String> matches = query.get();
     if (matches.isEmpty()) {
       throw new CustomValidationException(
           String.format("%s '%s' does not identify an active master-data record", field, value));

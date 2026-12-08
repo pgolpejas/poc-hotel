@@ -104,6 +104,9 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
   /** Replaces room data and availability as one transition and one event. */
   public Optional<Room> update(final RoomName newName, final RoomFloor newFloor,
       final RoomNumber newRoomNumber, final boolean newAvailable, final Instant now, final String user) {
+    if (newFloor == null) {
+      throw new InvalidRoomError(List.of("floor can not be null"));
+    }
     if (Objects.equals(this.name, newName) && Objects.equals(this.floor, newFloor)
         && Objects.equals(this.roomNumber, newRoomNumber) && this.available == newAvailable) {
       return Optional.empty();
@@ -116,9 +119,6 @@ public final class Room extends AggregateRoot<RoomId> implements Serializable {
         .isTrue("Only the floor can not be updated alone without other data",
             !onlyFloorChanged)
         .validate();
-    if (newFloor == null) {
-      throw new InvalidRoomError(List.of("floor can not be null"));
-    }
     final Room updated = new Room(this.id, this.version + 1,
         new Details(this.roomTypeId, this.hotelId, newName, newFloor, newRoomNumber, newAvailable),
         this.metadata.update(now, user));

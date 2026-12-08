@@ -51,7 +51,7 @@ class KafkaMasterDataEventPublisherTest {
     final org.mockito.ArgumentCaptor<Object> countryMessage = org.mockito.ArgumentCaptor.forClass(Object.class);
     verify(streamBridge).send(eq("country-out-0"), countryMessage.capture());
     final Message<?> message = (Message<?>) countryMessage.getValue();
-    assertThat(message.getHeaders().get(KafkaHeaders.KEY)).isEqualTo("ES");
+    assertThat(message.getHeaders()).containsEntry(KafkaHeaders.KEY, "ES");
     assertThat(message.getHeaders())
         .containsEntry("event_type", "CountryCreated")
         .containsEntry("entity_type", "Country")
