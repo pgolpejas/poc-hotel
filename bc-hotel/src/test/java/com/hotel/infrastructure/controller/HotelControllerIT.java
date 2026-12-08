@@ -11,6 +11,7 @@ import com.hotel.openapi.model.CriteriaRequestDto;
 import com.hotel.openapi.model.HotelDto;
 import com.hotel.openapi.model.HotelListResponse;
 import com.hotel.openapi.model.HotelPaginationResponse;
+import com.hotel.openapi.model.Pagination;
 import com.hotel.utils.BaseITTest;
 import com.hotel.utils.MasterDataFixtures;
 import com.hotel.utils.RequestUtils;
@@ -72,7 +73,9 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
+      assertThat(answer).usingRecursiveComparison().isEqualTo(new HotelDto()
+          .id(UUID.fromString(hotelId)).version(0).name("HOTEL_1").address("ADDRESS_1").city("CITY_1")
+          .state("STATE_1").country("COUNTRY_1").postalCode("56789"));
     }
 
     @Test
@@ -103,7 +106,13 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelPaginationResponse answer = response.getBody();
-      assertThat(answer).as("hotels").isNotNull();
+      assertThat(answer).isNotNull();
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new HotelDto().id(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).version(0)
+              .name("HOTEL_1").address("ADDRESS_1").city("CITY_1").state("STATE_1")
+              .country("COUNTRY_1").postalCode("56789"));
     }
 
     @Test
@@ -121,7 +130,12 @@ class HotelControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       assertThat(answer).as("hotels").isNotNull();
-      assertThat(answer.getData()).as("hotels").hasSize(1);
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new HotelDto().id(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).version(0)
+              .name("HOTEL_1").address("ADDRESS_1").city("CITY_1").state("STATE_1")
+              .country("COUNTRY_1").postalCode("56789"));
 
     }
 
@@ -139,6 +153,8 @@ class HotelControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       assertThat(answer).as("hotels").isNotNull();
+      assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(0L));
       assertThat(answer.getData()).as("hotels").isEmpty();
     }
   }
@@ -179,7 +195,7 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
+      assertThat(answer).usingRecursiveComparison().isEqualTo(hotelDTO);
 
       HotelControllerIT.this.assertOutboxEvent(
           "hotel-out-0", "HotelCreated", "Hotel", answer.getId().toString());
@@ -267,10 +283,16 @@ class HotelControllerIT extends BaseITTest {
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final HotelDto answer = response.getBody();
-      assertThat(answer).as("hotel").isNotNull();
-      assertThat(answer.getName()).as("name").isEqualTo("Hotel");
-      assertThat(answer.getCity()).as("city").isEqualTo("Madrid");
+      assertThat(answer).usingRecursiveComparison().isEqualTo(hotelDTO);
       HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelUpdated", "Hotel", hotelId.toString());
+
+      final ResponseEntity<HotelDto> persisted = HotelControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null), HotelDto.class,
+          hotelId);
+      assertThat(persisted.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(persisted.getBody()).usingRecursiveComparison().isEqualTo(new HotelDto()
+          .id(hotelId).version(1).name("Hotel").address("Address").city("Madrid")
+          .state("MD").country("ES").postalCode("12345"));
     }
   }
 
@@ -287,6 +309,10 @@ class HotelControllerIT extends BaseITTest {
 
       assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
       HotelControllerIT.this.assertOutboxEvent("hotel-out-0", "HotelDeleted", "Hotel", hotelId);
+      final ResponseEntity<HotelDto> deleted = HotelControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null), HotelDto.class,
+          hotelId);
+      assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

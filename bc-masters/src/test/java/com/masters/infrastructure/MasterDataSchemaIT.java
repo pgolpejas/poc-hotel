@@ -138,17 +138,23 @@ class MasterDataSchemaIT {
         "/api/v1/countries?name=spai&active=true&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(countryPage.getBody().getData()).extracting(CountryResponse::getIsoAlpha2).containsExactly("ES");
+    assertThat(countryPage.getStatusCode().value()).isEqualTo(200);
+    assertThat(countryPage.getBody().getData())
+        .containsExactly(new CountryResponse("ES", "ESP", "Spain", true, 0));
     assertThat(this.outboxCount()).isEqualTo(eventsAfterCountryCreate);
 
-    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.PUT,
-        new UpdateCountryRequest("ESP", "España", false), ResourceIdResponse.class)
-        .getStatusCode().value()).isEqualTo(200);
+    final ResponseEntity<ResourceIdResponse> updatedCountry = this.exchange("/api/v1/countries/ES", HttpMethod.PUT,
+        new UpdateCountryRequest("ESP", "España", false), ResourceIdResponse.class);
+    assertThat(updatedCountry.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedCountry.getBody()).isEqualTo(new ResourceIdResponse("ES"));
     this.assertOutboxEvent("country-out-0", "CountryUpdated", "Country", "ES");
-    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class)
-        .getBody()).isEqualTo(new CountryResponse("ES", "ESP", "España", false, 1));
-    assertThat(this.exchange("/api/v1/countries/ES", HttpMethod.DELETE,
-        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    final ResponseEntity<CountryResponse> updatedCountryRead =
+        this.exchange("/api/v1/countries/ES", HttpMethod.GET, null, CountryResponse.class);
+    assertThat(updatedCountryRead.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedCountryRead.getBody()).isEqualTo(new CountryResponse("ES", "ESP", "España", false, 1));
+    final ResponseEntity<Void> deletedCountry = this.exchange(
+        "/api/v1/countries/ES", HttpMethod.DELETE, null, Void.class);
+    assertThat(deletedCountry.getStatusCode().value()).isEqualTo(204);
     this.assertOutboxEvent("country-out-0", "CountryDeleted", "Country", "ES");
     assertThat(this.jdbcTemplate.queryForObject("select count(*) from country", Integer.class)).isZero();
   }
@@ -162,6 +168,7 @@ class MasterDataSchemaIT {
     final ResponseEntity<AdministrativeDivisionResponse> division = this.exchange(
         "/api/v1/administrative-divisions/" + divisionId, HttpMethod.GET, null,
         AdministrativeDivisionResponse.class);
+    assertThat(division.getStatusCode().value()).isEqualTo(200);
     assertThat(division.getBody()).isEqualTo(
         new AdministrativeDivisionResponse(divisionId, "ES", "MAD", "Madrid", 1, true, 0));
     final ResponseEntity<AdministrativeDivisionPageResponse> divisionPage = this.restTemplate.exchange(
@@ -169,20 +176,27 @@ class MasterDataSchemaIT {
             + "&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(divisionPage.getBody().getData()).extracting(AdministrativeDivisionResponse::getId)
-        .containsExactly(divisionId);
+    assertThat(divisionPage.getStatusCode().value()).isEqualTo(200);
+    assertThat(divisionPage.getBody().getData())
+        .containsExactly(new AdministrativeDivisionResponse(divisionId, "ES", "MAD", "Madrid", 1, true, 0));
 
-    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId, HttpMethod.PUT,
+    final ResponseEntity<ResourceIdResponse> updatedDivision = this.exchange(
+        "/api/v1/administrative-divisions/" + divisionId, HttpMethod.PUT,
         new UpdateAdministrativeDivisionRequest("MAD", "Comunidad de Madrid", 1, false),
-        ResourceIdResponse.class).getStatusCode().value()).isEqualTo(200);
+        ResourceIdResponse.class);
+    assertThat(updatedDivision.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedDivision.getBody()).isEqualTo(new ResourceIdResponse(divisionId.toString()));
     this.assertOutboxEvent("administrative-division-out-0",
         "AdministrativeDivisionUpdated", "AdministrativeDivision", divisionId.toString());
-    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId,
-        HttpMethod.GET, null, AdministrativeDivisionResponse.class).getBody())
-        .isEqualTo(new AdministrativeDivisionResponse(
-            divisionId, "ES", "MAD", "Comunidad de Madrid", 1, false, 1));
-    assertThat(this.exchange("/api/v1/administrative-divisions/" + divisionId, HttpMethod.DELETE,
-        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    final ResponseEntity<AdministrativeDivisionResponse> updatedDivisionRead = this.exchange(
+        "/api/v1/administrative-divisions/" + divisionId, HttpMethod.GET, null,
+        AdministrativeDivisionResponse.class);
+    assertThat(updatedDivisionRead.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedDivisionRead.getBody()).isEqualTo(new AdministrativeDivisionResponse(
+        divisionId, "ES", "MAD", "Comunidad de Madrid", 1, false, 1));
+    final ResponseEntity<Void> deletedDivision = this.exchange(
+        "/api/v1/administrative-divisions/" + divisionId, HttpMethod.DELETE, null, Void.class);
+    assertThat(deletedDivision.getStatusCode().value()).isEqualTo(204);
     this.assertOutboxEvent("administrative-division-out-0",
         "AdministrativeDivisionDeleted", "AdministrativeDivision", divisionId.toString());
     assertThat(this.jdbcTemplate.queryForObject(
@@ -200,6 +214,7 @@ class MasterDataSchemaIT {
         municipalityId.toString());
     final ResponseEntity<MunicipalityResponse> municipality = this.exchange(
         "/api/v1/municipalities/" + municipalityId, HttpMethod.GET, null, MunicipalityResponse.class);
+    assertThat(municipality.getStatusCode().value()).isEqualTo(200);
     assertThat(municipality.getBody()).isEqualTo(
         new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid", true, 0));
     final ResponseEntity<MunicipalityPageResponse> municipalityPage = this.restTemplate.exchange(
@@ -207,19 +222,25 @@ class MasterDataSchemaIT {
             + "&code=mad&active=true&page=0&size=10&sortBy=name&direction=ASC",
         HttpMethod.GET, null, new ParameterizedTypeReference<>() {
         });
-    assertThat(municipalityPage.getBody().getData()).extracting(MunicipalityResponse::getId)
-        .containsExactly(municipalityId);
+    assertThat(municipalityPage.getStatusCode().value()).isEqualTo(200);
+    assertThat(municipalityPage.getBody().getData())
+        .containsExactly(new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid", true, 0));
 
-    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId, HttpMethod.PUT,
-        new UpdateMunicipalityRequest("MAD", "Madrid capital", false), ResourceIdResponse.class)
-        .getStatusCode().value()).isEqualTo(200);
+    final ResponseEntity<ResourceIdResponse> updatedMunicipality = this.exchange(
+        "/api/v1/municipalities/" + municipalityId, HttpMethod.PUT,
+        new UpdateMunicipalityRequest("MAD", "Madrid capital", false), ResourceIdResponse.class);
+    assertThat(updatedMunicipality.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedMunicipality.getBody()).isEqualTo(new ResourceIdResponse(municipalityId.toString()));
     this.assertOutboxEvent("municipality-out-0", "MunicipalityUpdated", "Municipality",
         municipalityId.toString());
-    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId,
-        HttpMethod.GET, null, MunicipalityResponse.class).getBody())
-        .isEqualTo(new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid capital", false, 1));
-    assertThat(this.exchange("/api/v1/municipalities/" + municipalityId, HttpMethod.DELETE,
-        null, Void.class).getStatusCode().value()).isEqualTo(204);
+    final ResponseEntity<MunicipalityResponse> updatedMunicipalityRead = this.exchange(
+        "/api/v1/municipalities/" + municipalityId, HttpMethod.GET, null, MunicipalityResponse.class);
+    assertThat(updatedMunicipalityRead.getStatusCode().value()).isEqualTo(200);
+    assertThat(updatedMunicipalityRead.getBody()).isEqualTo(
+        new MunicipalityResponse(municipalityId, divisionId, "MAD", "Madrid capital", false, 1));
+    final ResponseEntity<Void> deletedMunicipality = this.exchange(
+        "/api/v1/municipalities/" + municipalityId, HttpMethod.DELETE, null, Void.class);
+    assertThat(deletedMunicipality.getStatusCode().value()).isEqualTo(204);
     this.assertOutboxEvent("municipality-out-0", "MunicipalityDeleted", "Municipality",
         municipalityId.toString());
     assertThat(this.jdbcTemplate.queryForObject("select count(*) from municipality", Integer.class)).isZero();
@@ -230,6 +251,7 @@ class MasterDataSchemaIT {
         "/api/v1/countries", HttpMethod.POST,
         new CreateCountryRequest("ES", "ESP", "Spain", true), ResourceIdResponse.class);
     assertThat(response.getStatusCode().value()).isEqualTo(201);
+    assertThat(response.getBody()).isEqualTo(new ResourceIdResponse("ES"));
   }
 
   private UUID createDivision() {
@@ -238,6 +260,7 @@ class MasterDataSchemaIT {
         new CreateAdministrativeDivisionRequest("ES", "MAD", "Madrid", 1, true),
         ResourceIdResponse.class);
     assertThat(response.getStatusCode().value()).isEqualTo(201);
+    assertThat(response.getBody()).isNotNull();
     return UUID.fromString(response.getBody().getId());
   }
 
@@ -246,6 +269,7 @@ class MasterDataSchemaIT {
         "/api/v1/municipalities", HttpMethod.POST,
         new CreateMunicipalityRequest(divisionId, "MAD", "Madrid", true), ResourceIdResponse.class);
     assertThat(response.getStatusCode().value()).isEqualTo(201);
+    assertThat(response.getBody()).isNotNull();
     return UUID.fromString(response.getBody().getId());
   }
 

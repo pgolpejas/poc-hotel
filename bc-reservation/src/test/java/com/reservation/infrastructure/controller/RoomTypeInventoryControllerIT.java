@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.reservation.openapi.model.CriteriaRequestDto;
+import com.reservation.openapi.model.Pagination;
 import com.reservation.openapi.model.RoomTypeInventoryDto;
 import com.reservation.openapi.model.RoomTypeInventoryListResponse;
 import com.reservation.openapi.model.RoomTypeInventoryPaginationResponse;
@@ -64,7 +65,11 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(new RoomTypeInventoryDto()
+          .id(UUID.fromString(roomTypeInventoryId)).version(0)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+          .totalInventory(10).totalReserved(1));
     }
 
     @Test
@@ -95,7 +100,16 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryPaginationResponse answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
+      Assertions.assertThat(answer).isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new RoomTypeInventoryDto()
+              .id(UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+              .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+              .totalInventory(10).totalReserved(1));
     }
 
     @Test
@@ -113,7 +127,15 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
-      Assertions.assertThat(answer.getData()).as("roomTypeInventories").hasSize(1);
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new RoomTypeInventoryDto()
+              .id(UUID.fromString("c1a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+              .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+              .totalInventory(10).totalReserved(1));
 
     }
 
@@ -131,6 +153,8 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("roomTypeInventories").isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(0L));
       Assertions.assertThat(answer.getData()).as("roomTypeInventories").isEmpty();
     }
   }
@@ -172,7 +196,7 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(roomTypeInventoryDTO);
       RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
           "RoomTypeInventoryCreated", "RoomTypeInventory", roomTypeInventoryId.toString());
     }
@@ -269,10 +293,19 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final RoomTypeInventoryDto answer = response.getBody();
-      Assertions.assertThat(answer).as("roomTypeInventory").isNotNull();
-      Assertions.assertThat(answer.getRoomTypeId()).as("roomTypeId").isEqualTo(4);
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(roomTypeInventoryDTO);
       RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
           "RoomTypeInventoryUpdated", "RoomTypeInventory", roomTypeInventoryId.toString());
+
+      final ResponseEntity<RoomTypeInventoryDto> persisted = RoomTypeInventoryControllerIT.this.restTemplate
+          .exchange(MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+              RoomTypeInventoryDto.class, roomTypeInventoryId);
+      Assertions.assertThat(persisted.getStatusCode()).isEqualTo(HttpStatus.OK);
+      Assertions.assertThat(persisted.getBody()).usingRecursiveComparison().isEqualTo(new RoomTypeInventoryDto()
+          .id(roomTypeInventoryId).version(1)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(1).roomTypeInventoryDate(LocalDate.of(2024, 1, 30))
+          .totalInventory(11).totalReserved(1));
     }
   }
 
@@ -291,6 +324,10 @@ class RoomTypeInventoryControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
       RoomTypeInventoryControllerIT.this.assertOutboxEvent("roomTypeInventory-out-0",
           "RoomTypeInventoryDeleted", "RoomTypeInventory", roomTypeInventoryId);
+      final ResponseEntity<RoomTypeInventoryDto> deleted = RoomTypeInventoryControllerIT.this.restTemplate
+          .exchange(MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+              RoomTypeInventoryDto.class, roomTypeInventoryId);
+      Assertions.assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

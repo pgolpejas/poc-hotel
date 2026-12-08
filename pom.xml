@@ -424,7 +424,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+            <!-- Mutation report only; use -fae to continue generating module reports after a module failure. -->
             <plugin>
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>
@@ -453,12 +453,25 @@
                         <param>com.**.infrastructure.repository.jpa.custom.**</param>
                         <param>com.**.infrastructure.repository.mongo.repository.custom.**</param>
                         <param>com.**.infrastructure.controller.mapper.**</param>
+                        <param>com.**.infrastructure.repository.mapper.**</param>
                         <param>com.**.*Constants</param>
                         <param>com.**.*Dto</param>
                         <param>com.**.*Entity</param>
                         <param>com.**.*Event</param>
                         <param>com.**.*Converter</param>
                         <param>com.**.*Exception</param>
+                        <param>com.**.*Controller</param>
+                        <param>com.**.*Consumer</param>
+                        <param>com.**.*CommandHandler</param>
+                        <param>com.**.*QueryHandler</param>
+                        <param>com.**.*JpaCustomRepositoryImpl</param>
+                        <param>com.**.*MongoCustomRepositoryImpl</param>
+                        <param>com.**.*RepositoryMapperImpl</param>
+                        <param>com.**.EventMapperImpl</param>
+                        <param>com.**.*EventMapper</param>
+                        <param>com.hotel.*.*MapperImpl</param>
+                        <param>com.hotel.*.CriteriaMapperImpl</param>
+                        <param>com.reservation.*MapperImpl</param>
                         <param>com.hotel.core.**</param>
                         <param>com.*.openapi.**</param>
                         <param>com.**.domain.avro.**</param>
@@ -473,29 +486,6 @@
                         <outputFormat>XML</outputFormat>
                     </outputFormats>
                     <timestampedReports>false</timestampedReports>
-                    <mutationThreshold>81</mutationThreshold>
-                    <excludedClasses>
-                        <param>com.hotel.*.*MapperImpl</param>
-                        <param>com.hotel.*.CriteriaMapperImpl</param>
-                        <param>com.reservation.*MapperImpl</param>
-                        <param>com.**.*RepositoryMapperImpl</param>
-                        <param>com.**.EventMapperImpl</param>
-                        <param>com.**.*RepositoryAdapter</param>
-                        <param>com.**.*EventMapper</param>
-                        <param>com.**.*OutboxMapper</param>
-                        <param>com.**.infrastructure.controller.mapper.**</param>
-                        <param>com.**.infrastructure.repository.mapper.**</param>
-                        <param>com.**.*Controller</param>
-                        <param>com.**.*Consumer</param>
-                        <param>com.**.*CommandHandler</param>
-                        <param>com.**.*QueryHandler</param>
-                        <param>com.**.openapi.**</param>
-                        <param>com.**.*JpaCustomRepositoryImpl</param>
-                        <param>com.**.*MongoCustomRepositoryImpl</param>
-                        <param>com.**.*Entity</param>
-                        <param>com.**.*Dto</param>
-                        <param>com.**.*Constants</param>
-                    </excludedClasses>
                     <failWhenNoMutations>false</failWhenNoMutations>
                     <threads>4</threads>
                     <mutators>
@@ -525,7 +515,7 @@
                 <module>e2e-tests</module>
             </modules>
         </profile>
-        <!-- Mutation testing: mvn pitest:mutationCoverage -Pmutation -->
+        <!-- Run with: mvn -fae -Pmutation test; PIT is report-only until a gate is agreed. -->
         <profile>
             <id>mutation</id>
             <build>

@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.hotel.core.infrastructure.database.audit.AuditFilters;
 import com.reservation.openapi.model.CriteriaRequestDto;
+import com.reservation.openapi.model.Pagination;
 import com.reservation.openapi.model.ReservationDto;
 import com.reservation.openapi.model.ReservationListResponse;
 import com.reservation.openapi.model.ReservationPaginationResponse;
@@ -67,7 +68,11 @@ class ReservationControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final ReservationDto answer = response.getBody();
-      Assertions.assertThat(answer).as("reservation").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(new ReservationDto()
+          .id(UUID.fromString(reservationId)).version(0)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(2).guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+          .start(LocalDate.of(2024, 5, 1)).end(LocalDate.of(2024, 5, 1)).status("ON"));
     }
 
     @Test
@@ -98,7 +103,15 @@ class ReservationControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final ReservationPaginationResponse answer = response.getBody();
-      Assertions.assertThat(answer).as("reservations").isNotNull();
+      Assertions.assertThat(answer).isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new ReservationDto().id(UUID.fromString("d7a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).roomTypeId(2)
+              .guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+              .start(LocalDate.of(2024, 5, 1)).end(LocalDate.of(2024, 5, 1)).status("ON"));
     }
 
     @Test
@@ -116,7 +129,14 @@ class ReservationControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("reservations").isNotNull();
-      Assertions.assertThat(answer.getData()).as("reservations").hasSize(1);
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(1L));
+      Assertions.assertThat(answer.getData()).usingRecursiveFieldByFieldElementComparator()
+          .containsExactly(new ReservationDto().id(UUID.fromString("d7a97f69-7fa0-4301-b498-128d78860828"))
+              .version(0)
+              .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828")).roomTypeId(2)
+              .guestId(UUID.fromString("f1a97f69-7fa0-4301-b498-128d78860828"))
+              .start(LocalDate.of(2024, 5, 1)).end(LocalDate.of(2024, 5, 1)).status("ON"));
 
     }
 
@@ -134,6 +154,8 @@ class ReservationControllerIT extends BaseITTest {
 
       final var answer = response.getBody();
       Assertions.assertThat(answer).as("reservations").isNotNull();
+      Assertions.assertThat(answer.getPagination()).usingRecursiveComparison()
+          .isEqualTo(new Pagination().page(0).limit(10).total(0L));
       Assertions.assertThat(answer.getData()).as("reservations").isEmpty();
     }
   }
@@ -176,7 +198,7 @@ class ReservationControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
       final ReservationDto answer = response.getBody();
-      Assertions.assertThat(answer).as("reservation").isNotNull();
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(reservationDTO);
       ReservationControllerIT.this.assertOutboxEvent(
           "reservation-out-0", "ReservationCreated", "Reservation", answer.getId().toString());
     }
@@ -272,12 +294,19 @@ class ReservationControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
       final ReservationDto answer = response.getBody();
-      Assertions.assertThat(answer).as("reservation").isNotNull();
-      Assertions.assertThat(answer.getRoomTypeId()).as("roomTypeId").isEqualTo(1);
-      Assertions.assertThat(answer.getStart()).as("start").isEqualTo(LocalDate.of(2024, 1, 30));
-      Assertions.assertThat(answer.getEnd()).as("end").isEqualTo(LocalDate.of(2024, 1, 30));
+      Assertions.assertThat(answer).usingRecursiveComparison().isEqualTo(reservationDTO);
       ReservationControllerIT.this.assertOutboxEvent(
           "reservation-out-0", "ReservationUpdated", "Reservation", reservationId.toString());
+
+      final ResponseEntity<ReservationDto> persisted = ReservationControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+          ReservationDto.class, reservationId);
+      Assertions.assertThat(persisted.getStatusCode()).isEqualTo(HttpStatus.OK);
+      Assertions.assertThat(persisted.getBody()).usingRecursiveComparison().isEqualTo(new ReservationDto()
+          .id(reservationId).version(1)
+          .hotelId(UUID.fromString("a1a97f69-7fa0-4301-b498-128d78860828"))
+          .roomTypeId(1).guestId(reservationDTO.getGuestId())
+          .start(LocalDate.of(2024, 1, 30)).end(LocalDate.of(2024, 1, 30)).status("ON"));
     }
   }
 
@@ -296,6 +325,10 @@ class ReservationControllerIT extends BaseITTest {
       Assertions.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
       ReservationControllerIT.this.assertOutboxEvent(
           "reservation-out-0", "ReservationDeleted", "Reservation", reservationId);
+      final ResponseEntity<ReservationDto> deleted = ReservationControllerIT.this.restTemplate.exchange(
+          MAPPING + FIND_BY_ID_PATH, HttpMethod.GET, RequestUtils.buildRequest(null, null),
+          ReservationDto.class, reservationId);
+      Assertions.assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
     @Test

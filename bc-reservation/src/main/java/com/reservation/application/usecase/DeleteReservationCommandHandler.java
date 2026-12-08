@@ -37,6 +37,6 @@ public class DeleteReservationCommandHandler implements DeleteReservationCommand
       .forEach(roomTypeInventory -> roomTypeInventory.releaseOne(Instant.now(), "system")
           .ifPresent(this.roomTypeInventoryRepository::save));
 
-    aggregate.delete(Instant.now(), "system").ifPresent(this.reservationRepository::save);
+    aggregate.delete(Instant.now(), "system").ifPresent(this.reservationRepository::delete);
   }
 }
