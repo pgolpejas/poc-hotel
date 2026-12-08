@@ -26,9 +26,6 @@ public class InboxConsumerAspect {
     }
 
     final Object payload = message.getPayload();
-    if (payload == null) {
-      throw new IllegalArgumentException("Inbox consumer payload must not be null");
-    }
     final Object idempotenceId = new BeanWrapperImpl(payload).getPropertyValue("eventId");
     this.inboxProcessor.processOnce(
         this.consumerId,

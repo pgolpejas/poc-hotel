@@ -51,16 +51,6 @@ class InboxConsumerAspectTest {
   }
 
   @Test
-  void rejectsMessageWithNullPayload() {
-    final Message<?> message = mock(Message.class);
-    when(message.getPayload()).thenReturn(null);
-
-    assertThatThrownBy(() -> this.aspect.processOnce(this.joinPoint(new Object[] {message}, null)))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessage("Inbox consumer payload must not be null");
-  }
-
-  @Test
   void rethrowsRuntimeExceptionAndErrorFromHandler() {
     final IllegalStateException runtimeFailure = new IllegalStateException("runtime failure");
     assertThatThrownBy(() -> this.aspect.processOnce(
