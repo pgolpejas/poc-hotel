@@ -42,7 +42,7 @@ jobs:
 
       - name: Upload end-to-end logs
         if: always()
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: e2e-test-reports
           path: |
@@ -135,25 +135,25 @@ jobs:
           workflow-summary-heading: JaCoCo Test Coverage Summary Inbox Starter
 
       - name: Upload JaCoCo coverage report for BC-Hotel
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: jacoco-report-bc-hotel
           path: bc-hotel/target/site/jacoco/
 
       - name: Upload JaCoCo coverage report for BC-Reservation
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: jacoco-report-bc-reservation
           path: bc-reservation/target/site/jacoco/
 
       - name: Upload JaCoCo coverage report for BC-Masters
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: jacoco-report-bc-masters
           path: bc-masters/target/site/jacoco/
 
       - name: Upload JaCoCo coverage report for Inbox Starter
-        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: jacoco-report-inbox-starter
           path: inbox-starter/target/site/jacoco/
