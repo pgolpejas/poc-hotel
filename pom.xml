@@ -96,7 +96,7 @@
         <scs-outbox.version>1.2.0</scs-outbox.version>
         <turkraft.springfilter.version>4.1.1</turkraft.springfilter.version>
         <javers.version>7.13.1</javers.version>
-        <hibernate-processor.version>7.4.17.Final</hibernate-processor.version>
+        <hibernate-processor.version>7.4.18.Final</hibernate-processor.version>
 
         <!-- testcontainers 2.x (renamed artifacts; Boot 3.5 manages 1.x) -->
         <testcontainers.version>2.0.5</testcontainers.version>
