@@ -113,7 +113,7 @@
 
         <!-- observability-->
         <otel.version>2.34.0</otel.version>
-        <loki-logback-appender.version>2.1.0</loki-logback-appender.version>
+        <loki-logback-appender.version>2.1.1</loki-logback-appender.version>
 
     </properties>
 
