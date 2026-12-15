@@ -92,7 +92,7 @@
 
         <!-- database -->
         <postgres.version>42.7.15</postgres.version>
-        <liquibase.version>5.0.4</liquibase.version>
+        <liquibase.version>5.0.5</liquibase.version>
         <scs-outbox.version>1.2.0</scs-outbox.version>
         <turkraft.springfilter.version>4.1.1</turkraft.springfilter.version>
         <javers.version>7.13.2</javers.version>
