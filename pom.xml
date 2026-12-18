@@ -73,7 +73,7 @@
 
         <!-- plugins version-->
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
-        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <pitest-maven.version>1.30.2</pitest-maven.version>
