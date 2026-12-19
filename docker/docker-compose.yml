@@ -246,7 +246,7 @@ services:
       - poc-hotel-local-des
 
   prometheus-local:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
