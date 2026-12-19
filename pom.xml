@@ -82,7 +82,7 @@
 
         <!-- dependencies version-->
         <!-- api rest -->
-        <springdoc-openapi.version>3.2.1</springdoc-openapi.version>
+        <springdoc-openapi.version>3.3.0</springdoc-openapi.version>
         <openapi-generator.version>7.28.0</openapi-generator.version>
 
         <!-- mapping -->
