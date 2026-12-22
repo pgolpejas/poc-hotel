@@ -104,7 +104,7 @@
 
         <!-- kafka -->
         <avro.version>1.12.2</avro.version>
-        <spring-cloud.version>2025.1.5</spring-cloud.version>
+        <spring-cloud.version>2025.1.6</spring-cloud.version>
         <confluent.version>8.4.1</confluent.version>
         <kafka-avro-serializer.version>8.4.1</kafka-avro-serializer.version>
 
