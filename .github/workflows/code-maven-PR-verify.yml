@@ -88,7 +88,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for BC-Hotel
         id: jacocoBCHotel
-        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        uses: cicirello/jacoco-badge-generator@901871ba870b5c091966183330ccc8faf8c0a770 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: bc-hotel/target/site/jacoco/jacoco.csv
@@ -100,7 +100,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for BC-Reservation
         id: jacocoBCReservation
-        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        uses: cicirello/jacoco-badge-generator@901871ba870b5c091966183330ccc8faf8c0a770 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: bc-reservation/target/site/jacoco/jacoco.csv
@@ -112,7 +112,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for BC-Masters
         id: jacocoBCMasters
-        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        uses: cicirello/jacoco-badge-generator@901871ba870b5c091966183330ccc8faf8c0a770 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: bc-masters/target/site/jacoco/jacoco.csv
@@ -124,7 +124,7 @@ jobs:
 
       - name: Generate JaCoCo Badges for Inbox Starter
         id: jacocoInboxStarter
-        uses: cicirello/jacoco-badge-generator@72266185b7ee48a6fd74eaf0238395cc8b14fef8 # v2
+        uses: cicirello/jacoco-badge-generator@901871ba870b5c091966183330ccc8faf8c0a770 # v2
         with:
           generate-branches-badge: true
           jacoco-csv-file: inbox-starter/target/site/jacoco/jacoco.csv
